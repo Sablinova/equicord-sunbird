@@ -40,7 +40,7 @@ export interface PluginAuthor {
 
 export interface SimpleChatBarButton {
     label: string;
-    iconSvg?: string;
+    iconSvg: string;
     tint?: number;
     onPress: () => void;
 }
@@ -95,7 +95,7 @@ export default function definePlugin<TSettings extends SettingsDefinition>(
         );
     }
 
-    const removers: Phoenix.Remover[] = [];
+    const removers: Array<() => void> = [];
 
     if (def.commands) {
         for (const cmd of def.commands) {
@@ -120,7 +120,9 @@ export default function definePlugin<TSettings extends SettingsDefinition>(
             const gatewayKey = FLUX_TO_GATEWAY[fluxEvent];
             const sig = gatewayKey ? phoenix.gateway[gatewayKey] : undefined;
             if (sig) {
-                phoenix.on(sig, (payload) => handler.call(def, { message: payload, ...((payload as object) ?? {}) }));
+                phoenix.on(sig as Phoenix.Sig<unknown>, (payload) =>
+                    handler.call(def, { message: payload, ...((payload as object) ?? {}) })
+                );
             } else {
                 log.warn(
                     `Plugin "${def.name}" Flux event "${fluxEvent}" has no automatic gateway mapping.`

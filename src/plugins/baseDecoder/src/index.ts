@@ -4,7 +4,7 @@ import { showToast } from "@utils/discord";
 import { decodeBase64Utf8 } from "@utils/misc";
 import definePlugin, { EquicordDevs, OptionType } from "@utils/types";
 
-const BASE64_REGEX = /\b[A-Za-z0-9+/]{4,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\b/g;
+const BASE64_REGEX = /(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{4,}(?:==|=)?(?![A-Za-z0-9+/=])/g;
 
 const settings = definePluginSettings({
     actionMode: {

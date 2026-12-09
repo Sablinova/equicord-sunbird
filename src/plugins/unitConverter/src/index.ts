@@ -21,6 +21,10 @@ const settings = definePluginSettings({
 
 const IMPERIAL_RULES: { regex: RegExp; convert: (...g: string[]) => string }[] = [
     {
+        regex: /(\d+(?:\.\d+)?) ?(m(?:p|\/)h)(?!\w)/gi,
+        convert: (_m, n) => `${(parseFloat(n) * 1.609).toFixed(2)}km/h`,
+    },
+    {
         regex: /(-?\d+(?:\.\d+)?)°?(f)(?!\w)/gi,
         convert: (_m, n) => `${(((parseFloat(n) - 32) * 5) / 9).toFixed(2)}°C`,
     },
@@ -45,13 +49,13 @@ const IMPERIAL_RULES: { regex: RegExp; convert: (...g: string[]) => string }[] =
         regex: /(\d+(?:\.\d+)?) ?(ounces?|oz)(?!\w)/gi,
         convert: (_m, n) => `${(parseFloat(n) * 28.35).toFixed(2)}g`,
     },
-    {
-        regex: /(\d+(?:\.\d+)?) ?(m(?:p|\/)h)(?!\w)/gi,
-        convert: (_m, n) => `${(parseFloat(n) * 1.609).toFixed(2)}km/h`,
-    },
 ];
 
 const METRIC_RULES: { regex: RegExp; convert: (...g: string[]) => string }[] = [
+    {
+        regex: /(\d+(?:\.\d+)?) ?(km\/h|kmph|kph|kilometers?\/?h)(?!\w)/gi,
+        convert: (_m, n) => `${(parseFloat(n) / 1.609).toFixed(2)}mph`,
+    },
     {
         regex: /(-?\d+(?:\.\d+)?)\s?°?c(?!\w)/gi,
         convert: (_m, n) => `${((parseFloat(n) * 9) / 5 + 32).toFixed(2)}°F`,
@@ -61,24 +65,20 @@ const METRIC_RULES: { regex: RegExp; convert: (...g: string[]) => string }[] = [
         convert: (_m, n) => `${(parseFloat(n) / 2.54).toFixed(2)}in`,
     },
     {
-        regex: /(\d+(?:\.\d+)?) ?(meters?|m)(?!\w)/gi,
-        convert: (_m, n) => `${(parseFloat(n) * 3.281).toFixed(2)}ft`,
-    },
-    {
         regex: /(\d+(?:\.\d+)?) ?(km|kilometers?|kms?)(?!\w)/gi,
         convert: (_m, n) => `${(parseFloat(n) / 1.609).toFixed(2)}mi`,
     },
     {
-        regex: /(\d+(?:\.\d+)?) ?(grams?|g)(?!\w)/gi,
-        convert: (_m, n) => `${(parseFloat(n) / 28.35).toFixed(2)}oz`,
+        regex: /(\d+(?:\.\d+)?) ?(meters?|m)(?!\w)/gi,
+        convert: (_m, n) => `${(parseFloat(n) * 3.281).toFixed(2)}ft`,
     },
     {
         regex: /(\d+(?:\.\d+)?) ?(kg|kilo(?:gram)?s?)(?!\w)/gi,
         convert: (_m, n) => `${(parseFloat(n) * 2.205).toFixed(2)}lb`,
     },
     {
-        regex: /(\d+(?:\.\d+)?) ?(km\/h|kmph|kph|kilometers?\/?h)(?!\w)/gi,
-        convert: (_m, n) => `${(parseFloat(n) / 1.609).toFixed(2)}mph`,
+        regex: /(\d+(?:\.\d+)?) ?(grams?|g)(?!\w)/gi,
+        convert: (_m, n) => `${(parseFloat(n) / 28.35).toFixed(2)}oz`,
     },
 ];
 

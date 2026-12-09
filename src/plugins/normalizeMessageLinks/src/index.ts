@@ -1,5 +1,6 @@
 import { copyWithToast } from "@utils/clipboard";
 import definePlugin, { Devs } from "@utils/types";
+import { StoreReaders } from "@webpack/common";
 
 const LINK_HOST_REGEX = /(https?:\/\/)(?:canary\.|ptb\.)(discord(?:app)?\.com\/channels\/)/gi;
 
@@ -22,10 +23,12 @@ export default definePlugin({
     start() {
         actionRemover = phoenix.ui.addMessageAction({
             label: "Copy Normalized Link",
-            onPress(ctx) {
-                const guild = ctx.message?.guild_id ?? "@me";
+            async onPress(ctx) {
                 const channelId = ctx.message?.channel_id ?? ctx.channelId;
                 if (!channelId || !ctx.messageId) return;
+                const msgGuild = (ctx.message as Phoenix.GatewayMessage | undefined)?.guild_id;
+                const channel = msgGuild ? null : await StoreReaders.getChannel(channelId);
+                const guild = msgGuild ?? channel?.guild_id ?? "@me";
                 copyWithToast(
                     `https://discord.com/channels/${guild}/${channelId}/${ctx.messageId}`,
                     "Copied normalized message link"

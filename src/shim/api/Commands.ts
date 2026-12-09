@@ -174,7 +174,7 @@ export function registerEquicordCommand(cmd: EquicordCommand): Phoenix.Remover {
             try {
                 const result = cmd.execute(parsedArgs, shimCtx);
                 if (result && typeof (result as Promise<unknown>).then === "function") {
-                    (result as Promise<{ content?: string } | void>)
+                    return (result as Promise<{ content?: string } | void>)
                         .then((resolved) => {
                             if (resolved?.content) {
                                 if (
@@ -182,13 +182,15 @@ export function registerEquicordCommand(cmd: EquicordCommand): Phoenix.Remover {
                                     ctx.channelId &&
                                     typeof phoenix.discord?.post === "function"
                                 ) {
-                                    void phoenix.discord.post(`/channels/${ctx.channelId}/messages`, {
-                                        content: resolved.content,
-                                    });
-                                } else {
-                                    ctx.reply(resolved.content);
+                                    return phoenix.discord
+                                        .post(`/channels/${ctx.channelId}/messages`, {
+                                            content: resolved.content,
+                                        })
+                                        .then(() => undefined);
                                 }
+                                ctx.reply(resolved.content);
                             }
+                            return undefined;
                         })
                         .catch((err) => {
                             log.error(`Async command /${normalizedName} failed:`, err);
@@ -197,7 +199,6 @@ export function registerEquicordCommand(cmd: EquicordCommand): Phoenix.Remover {
                         .finally(() => {
                             activeReplyFn = prevReply;
                         });
-                    return;
                 }
 
                 const syncResult = result as { content?: string } | void;

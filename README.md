@@ -74,12 +74,13 @@ This repository provides a compatibility shim (`src/shim/`) over `phoenix.*`, **
 - [Git](https://git-scm.com/)
 - [Sunbird](https://github.com/sunbird-tools/sunbird) installed for Discord Phoenix
 
-### Build & Typecheck
+### Build, Typecheck & Test
 
 ```sh
 npm install
 npm run typecheck
 npm run build
+npm test
 ```
 
 Built single-file plugin bundles are written to `dist/*.js`. Install them into Sunbird via **Settings → Sunbird** or copy them into your Sunbird plugins folder (on Windows: `%LOCALAPPDATA%\DiscordPhoenix\sunbird\plugins`).
