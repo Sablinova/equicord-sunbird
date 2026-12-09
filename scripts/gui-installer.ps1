@@ -84,6 +84,7 @@ function Invoke-EquicordSunbirdInstaller {
         Write-Host "Equicord -> Sunbird Installer"
         Write-Host "Usage:"
         Write-Host "  Run with no arguments to open the GUI installer."
+        Write-Host "  -AllInOne installs Sunbird and registers Sablinova/equicord-sunbird without pre-installing plugins."
         Write-Host "  Flags: -AllInOne, -InstallRecommended, -InstallAll, -InstallSunbird, -RegisterRepo, -Launch, -DiscordDir <dir>, -TargetDir <dir>"
         return
     }
@@ -224,7 +225,6 @@ function Invoke-EquicordSunbirdInstaller {
     if ($AllInOne) {
         $InstallSunbird = $true
         $RegisterRepo = $true
-        if (-not $InstallAll) { $InstallRecommended = $true }
     }
 
     if ($InstallSunbird -or $InstallRecommended -or $InstallAll -or $RegisterRepo) {
@@ -262,6 +262,8 @@ function Invoke-EquicordSunbirdInstaller {
             }
             Update-PluginSources -InstalledNames $installedNames -HomeDir $resolvedHome
             Write-Host "Done! Installed $($selected.Count) plugin(s) to $TargetDir"
+        } else {
+            Write-Host "Done! Open Discord Phoenix -> Settings -> Sunbird -> Repositories to add the plugins you want."
         }
 
         if ($Launch -and (Test-Path $SunbirdLauncherExe)) {
@@ -408,7 +410,7 @@ function Invoke-EquicordSunbirdInstaller {
     $openBtn = New-Btn "Open Folder" 306 582 96 $surface
     $removeBtn = New-Btn "Remove" 408 582 78 $danger
     $launchBtn = New-Btn "Launch Sunbird" 492 582 104 $green
-    $installBtn = New-Btn "Install All" 602 582 90 $blurple
+    $installBtn = New-Btn "Install" 602 582 90 $blurple
 
     $form.Controls.AddRange(@($recBtn, $allBtn, $noneBtn, $openBtn, $removeBtn, $launchBtn, $installBtn))
 
@@ -424,7 +426,7 @@ function Invoke-EquicordSunbirdInstaller {
             $tag = if ($installed) { "[Installed] " } else { "" }
             $note = if ($BuiltinOverlap -contains $entry.name) { " (Overlaps Sunbird built-in)" } else { "" }
             $idx = $list.Items.Add("$tag$($entry.name)$note - $($entry.description)")
-            $shouldCheck = $installed -or ($BuiltinOverlap -notcontains $entry.name)
+            $shouldCheck = $installed
             $list.SetItemChecked($idx, $shouldCheck)
         }
     }
@@ -452,7 +454,7 @@ function Invoke-EquicordSunbirdInstaller {
     $launchBtn.Add_Click({
         if (-not (Test-Path $SunbirdLauncherExe)) {
             [System.Windows.Forms.MessageBox]::Show(
-                "Sunbird launcher is not installed yet. Check 'Install / update Sunbird launcher' and click Install All first.",
+                "Sunbird launcher is not installed yet. Check 'Install / update Sunbird launcher' and click Install first.",
                 "Sunbird Not Found",
                 [System.Windows.Forms.MessageBoxButtons]::OK,
                 [System.Windows.Forms.MessageBoxIcon]::Warning
@@ -510,13 +512,23 @@ function Invoke-EquicordSunbirdInstaller {
             }
             Update-PluginSources -InstalledNames $installedNames -HomeDir $targetHome
             & $refreshList
-            $statusLbl.Text = "Installed $done plugin(s). Click Launch Sunbird to start Discord Phoenix."
-            [System.Windows.Forms.MessageBox]::Show(
-                "Setup complete!`n`nInstalled $done plugin(s) to:`n$dir`n`nClick 'Launch Sunbird' to open Discord Phoenix with Equicord plugins.",
-                "Install Complete",
-                [System.Windows.Forms.MessageBoxButtons]::OK,
-                [System.Windows.Forms.MessageBoxIcon]::Information
-            ) | Out-Null
+            if ($done -eq 0) {
+                $statusLbl.Text = "Sunbird and repository ready. Add plugins inside Discord or pick above."
+                [System.Windows.Forms.MessageBox]::Show(
+                    "Setup complete!`n`nSunbird launcher and Sablinova/equicord-sunbird repository are ready.`nOpen Discord Phoenix -> Settings -> Sunbird -> Repositories to add only the plugins you want (or check plugins above and click Install).",
+                    "Setup Complete",
+                    [System.Windows.Forms.MessageBoxButtons]::OK,
+                    [System.Windows.Forms.MessageBoxIcon]::Information
+                ) | Out-Null
+            } else {
+                $statusLbl.Text = "Installed $done plugin(s). Click Launch Sunbird to start Discord Phoenix."
+                [System.Windows.Forms.MessageBox]::Show(
+                    "Setup complete!`n`nInstalled $done plugin(s) to:`n$dir`n`nClick 'Launch Sunbird' to open Discord Phoenix with Equicord plugins.",
+                    "Install Complete",
+                    [System.Windows.Forms.MessageBoxButtons]::OK,
+                    [System.Windows.Forms.MessageBoxIcon]::Information
+                ) | Out-Null
+            }
         } catch {
             $statusLbl.Text = "Error: $($_.Exception.Message)"
             [System.Windows.Forms.MessageBox]::Show(
@@ -536,7 +548,7 @@ function Invoke-EquicordSunbirdInstaller {
             & $refreshList
             $phoenixStatus = if ($phoenixBox.Text) { "Phoenix found" } else { "Phoenix not found (click Get Phoenix)" }
             $sunbirdStatus = if (Test-Path $SunbirdLauncherExe) { "Sunbird installed" } else { "Sunbird will be installed" }
-            $statusLbl.Text = "Loaded $($uiState.Catalog.Count) plugins | $phoenixStatus | $sunbirdStatus"
+            $statusLbl.Text = "$($uiState.Catalog.Count) plugins in repo (pick any or click Install for repo-only) | $phoenixStatus | $sunbirdStatus"
         } catch {
             $statusLbl.Text = "Failed to fetch catalog: $($_.Exception.Message)"
         }

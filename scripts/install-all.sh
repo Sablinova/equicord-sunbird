@@ -1,8 +1,11 @@
 #!/bin/sh
-# All-in-one installer for Discord Phoenix + Sunbird + Equicord plugins on Linux and macOS.
+# All-in-one installer for Discord Phoenix + Sunbird + Equicord repository on Linux and macOS.
+# Installs Discord Phoenix + Sunbird and registers Sablinova/equicord-sunbird in repos.json
+# so you can browse and add only the plugins you want inside Discord.
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/install-all.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/install-all.sh | sh -s -- --recommended
 #   curl -fsSL https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/install-all.sh | sh -s -- --all
 #   curl -fsSL https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/install-all.sh | sh -s -- --plugins-only
 set -eu
@@ -11,14 +14,15 @@ REPO_SLUG="Sablinova/equicord-sunbird"
 EXTERNAL_URL="https://github.com/${REPO_SLUG}/releases/latest/download/external.json"
 SUNBIRD_INSTALL_URL="https://assets.sunbird.tools/plugins/install-discord.sh"
 
-INSTALL_ALL=0
+INSTALL_MODE="repo"
 PLUGINS_ONLY=0
 for arg in "$@"; do
   case "$arg" in
-    --all) INSTALL_ALL=1 ;;
+    --recommended) INSTALL_MODE="recommended" ;;
+    --all) INSTALL_MODE="all" ;;
     --plugins-only) PLUGINS_ONLY=1 ;;
     -h|--help)
-      echo "Usage: install-all.sh [--all] [--plugins-only]"
+      echo "Usage: install-all.sh [--recommended] [--all] [--plugins-only]"
       exit 0
       ;;
     *)
@@ -59,15 +63,15 @@ else
   exit 1
 fi
 
-echo "==> Registering ${REPO_SLUG} and installing Equicord plugins into ${PLUGINS_DIR}..."
-"$PY" - "$EXTERNAL_URL" "$SUNBIRD_HOME" "$PLUGINS_DIR" "$INSTALL_ALL" <<'PY'
+echo "==> Registering ${REPO_SLUG} in ${SUNBIRD_HOME}/repos.json..."
+"$PY" - "$EXTERNAL_URL" "$SUNBIRD_HOME" "$PLUGINS_DIR" "$INSTALL_MODE" <<'PY'
 import hashlib
 import json
 import os
 import sys
 import urllib.request
 
-external_url, sunbird_home, plugins_dir, install_all = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+external_url, sunbird_home, plugins_dir, install_mode = sys.argv[1:5]
 overlap = {"clearURLs", "textReplace"}
 
 def fetch(url):
@@ -90,6 +94,11 @@ if external_url not in repos:
         json.dump(repos, f, indent=2)
         f.write("\n")
 
+if install_mode == "repo":
+    print(f"Done! Registered {external_url} in {repos_path}.")
+    print("Open Discord Phoenix -> Settings -> Sunbird -> Repositories to add the plugins you want.")
+    sys.exit(0)
+
 sources_path = os.path.join(sunbird_home, "plugin-sources.json")
 try:
     with open(sources_path, "r", encoding="utf-8") as f:
@@ -103,7 +112,7 @@ items = json.loads(fetch(external_url).decode("utf-8"))
 count = 0
 for item in items:
     name = item["name"]
-    if not install_all and name in overlap:
+    if install_mode == "recommended" and name in overlap:
         continue
     data = fetch(item["url"])
     expected = item.get("sha256", "").lower()

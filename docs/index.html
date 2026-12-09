@@ -230,7 +230,7 @@
 
       <div class="panel">
         <h2>2. Windows All-In-One Installer <span class="tag">GUI + Sunbird</span></h2>
-        <p>Installs Sunbird, registers this repo, verifies SHA-256, and installs plugins via GUI (or add <code>-AllInOne</code> for silent CLI):</p>
+        <p>Installs Sunbird and registers this repo so you can add only the plugins you want (pick plugins in the GUI, or add <code>-AllInOne -Launch</code> for silent repo-only setup):</p>
         <div class="copy-row">
           <code class="box">powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/gui-installer.ps1 | iex"</code>
           <button data-copy='powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/gui-installer.ps1 | iex"'>Copy</button>
@@ -239,7 +239,7 @@
 
       <div class="panel">
         <h2>3. Linux / macOS All-In-One <span class="tag">Shell</span></h2>
-        <p>Runs Sunbird's official Discord Phoenix + Sunbird installer, adds this repo, and installs Equicord plugins:</p>
+        <p>Runs Sunbird's official Discord Phoenix + Sunbird installer and registers this repo so you can install any plugins in-app (pass <code>--recommended</code> to bulk-install):</p>
         <div class="copy-row">
           <code class="box">curl -fsSL https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/install-all.sh | sh</code>
           <button data-copy="curl -fsSL https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/install-all.sh | sh">Copy</button>
