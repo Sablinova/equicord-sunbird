@@ -1,0 +1,428 @@
+[
+  {
+    "name": "atSomeone",
+    "description": "Port of Equicord AtSomeone: replaces @someone with a random member or DM user mention",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages",
+      "gateway",
+      "discord"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "atSomeone.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/atSomeone.js",
+    "sha256": "8c673ee26ce5e2522a43b5e8d527ec58a2519c8cd191a3a3718051731d44e2e7"
+  },
+  {
+    "name": "baseDecoder",
+    "description": "Port of Equicord DecodeBase64: decodes Base64 strings inside messages in a viewer sheet",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "baseDecoder.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/baseDecoder.js",
+    "sha256": "181e858a894d1019d30f1ea7750bd119cda3700a39ae0214ce2c9fdae47af617"
+  },
+  {
+    "name": "bypassStatus",
+    "description": "Port of Equicord BypassStatus: still receive notifications from chosen users/channels/guilds while in DND",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "gateway",
+      "discord",
+      "hooks"
+    ],
+    "category": "Notifications",
+    "builtinOverlap": false,
+    "file": "bypassStatus.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/bypassStatus.js",
+    "sha256": "f1013f0cc8cf51cb2b16d4f1e7d59c35797072d4ec143d73939d8375af5dddf7"
+  },
+  {
+    "name": "clearURLs",
+    "description": "Port of Equicord/Vencord ClearURLs: strips common tracking parameters from outgoing URLs",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages"
+    ],
+    "category": "Messages",
+    "builtinOverlap": true,
+    "file": "clearURLs.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/clearURLs.js",
+    "sha256": "af6809e2328052b9b784c720faf96d4ab29e92d028f01583217cce923c2f7684"
+  },
+  {
+    "name": "copyProfileColors",
+    "description": "Port of Equicord CopyProfileColors: copies a user's Nitro profile gradient colors",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "discord"
+    ],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "copyProfileColors.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/copyProfileColors.js",
+    "sha256": "4c72f96c97a6a245f36ad93f1dd649cf6b8f6bc03a821e283d16ae6f84e8394d"
+  },
+  {
+    "name": "copyUserMention",
+    "description": "Port of Equicord CopyUserMention: adds Copy User Mention to the user context menu",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "copyUserMention.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/copyUserMention.js",
+    "sha256": "ae331e6438ce593c4ea3547d5794fce8606b092f939fdbf29355026b0134cfbe"
+  },
+  {
+    "name": "copyUserURLs",
+    "description": "Port of Equicord CopyUserURLs: adds Copy User URL to the user context menu",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "copyUserURLs.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/copyUserURLs.js",
+    "sha256": "15c0c59b300369fa9173dc61bceeae79a43557e49f0050135b50b66e8d8875cd"
+  },
+  {
+    "name": "friendInvites",
+    "description": "Port of Equicord FriendInvites: create, view, and revoke Discord friend invite links via slash commands",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "discord",
+      "messages"
+    ],
+    "category": "Commands",
+    "builtinOverlap": false,
+    "file": "friendInvites.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/friendInvites.js",
+    "sha256": "545f683820ef0843fac39076e6ef80189aab07c383c8832427e4ef2078c83949"
+  },
+  {
+    "name": "googleThat",
+    "description": "Port of Equicord GoogleThat: adds /googlethat search link command",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [],
+    "category": "Commands",
+    "builtinOverlap": false,
+    "file": "googleThat.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/googleThat.js",
+    "sha256": "74c5eaa13ba16dcc4a9817d8cf42766bb50ad7b9114e7289efee3f9b5a9d8895"
+  },
+  {
+    "name": "greentext",
+    "description": "Port of Equicord/Vencord Greentext: formats lines starting with > as green ANSI blocks",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "greentext.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/greentext.js",
+    "sha256": "5a79e69e027b348572874695a58bce1a50d25b093ab502af3363407db2af28ab"
+  },
+  {
+    "name": "ingtoninator",
+    "description": "Port of Equicord Ingtoninator: suffixes 'ington' to a random word in outgoing messages",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "ingtoninator.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/ingtoninator.js",
+    "sha256": "1c2fea5c12d3f221f0682b2fe601bd7a9e53ea717559e30e3ed638fa32ef0c24"
+  },
+  {
+    "name": "messageNotifier",
+    "description": "Port of Equicord MessageNotifier: shows notifications when chosen user IDs send a message",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "gateway"
+    ],
+    "category": "Notifications",
+    "builtinOverlap": false,
+    "file": "messageNotifier.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/messageNotifier.js",
+    "sha256": "6594842ba4a217efd84133dec480154054cbba8e929186a48ec0cbd471c1e8e2"
+  },
+  {
+    "name": "moreCommands",
+    "description": "Port of Equicord MoreCommands: adds 30+ fun/utility slash commands and optional uwuEveryMessage mode",
+    "version": "0.2.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages",
+      "discord",
+      "http"
+    ],
+    "category": "Commands",
+    "builtinOverlap": false,
+    "file": "moreCommands.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/moreCommands.js",
+    "sha256": "6cd82fb5a17b44724bda7ed05014a43d287a0697ef927ee23747fdb4ec30e429"
+  },
+  {
+    "name": "normalizeMessageLinks",
+    "description": "Port of Equicord NormalizeMessageLinks: strips canary/ptb from Discord message links on send and copy",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages",
+      "discord",
+      "gateway"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "normalizeMessageLinks.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/normalizeMessageLinks.js",
+    "sha256": "702b85dfa66d1eca8246b5638a9e4940c10ffd538e5b12a0bd459ad8337b154b"
+  },
+  {
+    "name": "pingNotifications",
+    "description": "Port of Equicord PingNotifications: customizable notifications for mentions and DMs",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "gateway",
+      "discord"
+    ],
+    "category": "Notifications",
+    "builtinOverlap": false,
+    "file": "pingNotifications.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/pingNotifications.js",
+    "sha256": "87ae516542487281203e9f9e4397b746340470113473b40621adb87e2830b343"
+  },
+  {
+    "name": "polishWording",
+    "description": "Port of Equicord PolishWording: fixes apostrophes, capitalization, and punctuation before sending",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "polishWording.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/polishWording.js",
+    "sha256": "fc6774e8ce626726fbda91e111a2b4c7cf949b4888fab8ffaab1033064456180"
+  },
+  {
+    "name": "repeatMessages",
+    "description": "Port of Equicord RepeatMessages: adds Repeat and Repeat and Reply message actions",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "discord"
+    ],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "repeatMessages.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/repeatMessages.js",
+    "sha256": "fcf0aa8e1b49db84f4359662cb6aae1de1d8df8e533271641cafa99fbd18b936"
+  },
+  {
+    "name": "replyPingControl",
+    "description": "Port of Equicord ReplyPingControl: whitelist or blacklist reply pings from specific users",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "gateway",
+      "discord"
+    ],
+    "category": "Notifications",
+    "builtinOverlap": false,
+    "file": "replyPingControl.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/replyPingControl.js",
+    "sha256": "0b33b6fe2e4fafef97d454d4a76ca79ef5f36c04dc812533a433755d6b2af2e2"
+  },
+  {
+    "name": "scheduledMessages",
+    "description": "Port of Equicord ScheduledMessages: schedule messages to send after a delay via /schedule",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages",
+      "discord"
+    ],
+    "category": "Commands",
+    "builtinOverlap": false,
+    "file": "scheduledMessages.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/scheduledMessages.js",
+    "sha256": "b4ace44d90e992798d8ba434c184e088b1a8218aa7b46e36bbe74e9c95ff26ad"
+  },
+  {
+    "name": "sedEnhanced",
+    "description": "Port of Equicord SedEnhanced: edit or delete your recent message with s/find/replace/flags",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages",
+      "discord",
+      "gateway"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "sedEnhanced.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/sedEnhanced.js",
+    "sha256": "3f4906a0c8dc5ef84940f262865e11abea92c982fe16bc83ce9a0caee2231b91"
+  },
+  {
+    "name": "signature",
+    "description": "Port of Equicord Signature: appends configurable end text with /signature command and composer toggle",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "signature.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/signature.js",
+    "sha256": "30a4c139ba2e93a2787d55156873356fe3441708cd2d49cf9130e2563fceeb37"
+  },
+  {
+    "name": "splitLargeMessages",
+    "description": "Port of Equicord SplitLargeMessages: splits oversized messages into Discord-sized chunks",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages",
+      "discord",
+      "gateway"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "splitLargeMessages.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/splitLargeMessages.js",
+    "sha256": "3ca3a5ec3915986cc32c52df9c18455d5f9b385ed64e6804004fada30aa65c42"
+  },
+  {
+    "name": "stickerBlocker",
+    "description": "Port of Equicord StickerBlocker: block/unblock specific stickers from messages",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "gateway"
+    ],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "stickerBlocker.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/stickerBlocker.js",
+    "sha256": "4cfb3834cd90bd8938648e9c3d0f5a23264ae8e104ae29009b52c44d6db60207"
+  },
+  {
+    "name": "talkInReverse",
+    "description": "Port of Equicord TalkInReverse: reverses outgoing message text with a composer toggle",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "talkInReverse.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/talkInReverse.js",
+    "sha256": "12fe79e70300c85f7700520ee2fab9fccbcbb0af00bed8cce84cff61f3dd7c7a"
+  },
+  {
+    "name": "textReplace",
+    "description": "Port of Equicord/Vencord TextReplace: applies find/replace rules to outgoing messages",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages"
+    ],
+    "category": "Messages",
+    "builtinOverlap": true,
+    "file": "textReplace.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/textReplace.js",
+    "sha256": "6efdfea5198b88c97c7d1f87ba59e5145558571b84c416e879b0c477af206b18"
+  },
+  {
+    "name": "toneIndicators",
+    "description": "Port of Equicord ToneIndicators: renders explanations for tone indicators (/j, /srs, /s) under messages",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "toneIndicators.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/toneIndicators.js",
+    "sha256": "d4a71c333018dc8f5135de0a20f2c80995d53f13d90844631a412db801e1d82f"
+  },
+  {
+    "name": "unindent",
+    "description": "Port of Equicord Unindent: trims leading indentation from fenced codeblocks on send and edit",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages",
+      "discord"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "unindent.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/unindent.js",
+    "sha256": "3b5daa2de83f143581bb23fd4fef0bdff81343bd7c92e24c1f7591d4878b29e1"
+  },
+  {
+    "name": "unitConverter",
+    "description": "Port of Equicord UnitConverter: converts metric and imperial units in messages",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "unitConverter.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/unitConverter.js",
+    "sha256": "ce461866f01c010bdcf78f8ac96c642b20e1abd2a6d4d9df30fc35e88a54fdd7"
+  },
+  {
+    "name": "voiceChatUtils",
+    "description": "Port of Equicord VoiceChatUtils: bulk mute/deafen/disconnect/mention actions on voice channels",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "gateway",
+      "discord"
+    ],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "voiceChatUtils.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/voiceChatUtils.js",
+    "sha256": "5e8fe27dbb61075de57f161a7338fbc61790671e1529ee59c3e2e672646938d0"
+  },
+  {
+    "name": "writeUpperCase",
+    "description": "Port of Equicord WriteUpperCase: capitalizes the first letter of each sentence",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "messages"
+    ],
+    "category": "Messages",
+    "builtinOverlap": false,
+    "file": "writeUpperCase.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/writeUpperCase.js",
+    "sha256": "a9697df40f98900dd56df8aee6e0e5b64f74fccbcb0fa74ab24a34af6db421d1"
+  }
+]

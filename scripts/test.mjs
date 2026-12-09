@@ -354,6 +354,16 @@ test("all 30 built plugin bundles have valid banners, load under QuickJS-like gl
         );
         h.unload();
     }
+
+    const external = JSON.parse(fs.readFileSync(path.join(distDir, "external.json"), "utf8"));
+    assert.equal(external.length, 30);
+    for (const entry of external) {
+        assert.match(entry.name, /^[A-Za-z0-9_-]{1,64}$/);
+        assert.ok(entry.description.length > 0);
+        assert.equal(entry.format, "js");
+        assert.match(entry.url, /^https:\/\/.+\.js$/);
+        assert.match(entry.sha256, /^[0-9a-f]{64}$/);
+    }
 });
 
 test("clearURLs strips tracking query params while preserving legitimate params", () => {

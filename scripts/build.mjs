@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,45 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const pluginsDir = path.join(rootDir, "src", "plugins");
 const distDir = path.join(rootDir, "dist");
+const docsDir = path.join(rootDir, "docs");
+
+const REPO_SLUG = process.env.GITHUB_REPOSITORY || "Sablinova/equicord-sunbird";
+const RELEASE_TAG = process.env.RELEASE_TAG || "";
+
+const OVERLAP_BUILTINS = new Set(["clearURLs", "textReplace"]);
+
+const CATEGORY_MAP = {
+    atSomeone: "Messages",
+    baseDecoder: "UI & Context",
+    bypassStatus: "Notifications",
+    clearURLs: "Messages",
+    copyProfileColors: "UI & Context",
+    copyUserMention: "UI & Context",
+    copyUserURLs: "UI & Context",
+    friendInvites: "Commands",
+    googleThat: "Commands",
+    greentext: "Messages",
+    ingtoninator: "Messages",
+    messageNotifier: "Notifications",
+    moreCommands: "Commands",
+    normalizeMessageLinks: "Messages",
+    pingNotifications: "Notifications",
+    polishWording: "Messages",
+    repeatMessages: "UI & Context",
+    replyPingControl: "Notifications",
+    scheduledMessages: "Commands",
+    sedEnhanced: "Messages",
+    signature: "Messages",
+    splitLargeMessages: "Messages",
+    stickerBlocker: "UI & Context",
+    talkInReverse: "Messages",
+    textReplace: "Messages",
+    toneIndicators: "UI & Context",
+    unindent: "Messages",
+    unitConverter: "UI & Context",
+    voiceChatUtils: "UI & Context",
+    writeUpperCase: "Messages",
+};
 
 function formatManifestBanner(manifest) {
     const lines = [];
@@ -43,13 +83,26 @@ async function readManifest(manifestPath) {
     return mod.exports.default ?? mod.exports;
 }
 
+function sha256Hex(filePath) {
+    return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
 async function main() {
     fs.mkdirSync(distDir, { recursive: true });
+    fs.mkdirSync(docsDir, { recursive: true });
+
     const entries = fs
         .readdirSync(pluginsDir, { withFileTypes: true })
         .filter((d) => d.isDirectory())
         .map((d) => d.name)
         .sort();
+
+    const externalEntries = [];
+    const catalogEntries = [];
+
+    const downloadBase = RELEASE_TAG
+        ? `https://github.com/${REPO_SLUG}/releases/download/${RELEASE_TAG}/`
+        : `https://github.com/${REPO_SLUG}/releases/latest/download/`;
 
     for (const name of entries) {
         const pluginDir = path.join(pluginsDir, name);
@@ -63,10 +116,11 @@ async function main() {
 
         const manifest = await readManifest(manifestPath);
         const banner = formatManifestBanner(manifest);
+        const outfile = path.join(distDir, `${name}.js`);
 
         await build({
             entryPoints: [entryPoint],
-            outfile: path.join(distDir, `${name}.js`),
+            outfile,
             bundle: true,
             format: "iife",
             target: "es2023",
@@ -80,8 +134,45 @@ async function main() {
             },
         });
 
+        const sha256 = sha256Hex(outfile);
+        const url = `${downloadBase}${name}.js`;
+
+        externalEntries.push({
+            name,
+            description: manifest.description,
+            ...(manifest.warning ? { warning: manifest.warning } : {}),
+            ...(manifest.platform ? { platform: manifest.platform } : {}),
+            format: "js",
+            url,
+            sha256,
+        });
+
+        catalogEntries.push({
+            name,
+            description: manifest.description,
+            version: manifest.version,
+            author: manifest.author,
+            permissions: manifest.permissions ?? [],
+            category: CATEGORY_MAP[name] ?? "Utilities",
+            builtinOverlap: OVERLAP_BUILTINS.has(name),
+            file: `${name}.js`,
+            url: `https://github.com/${REPO_SLUG}/releases/latest/download/${name}.js`,
+            sha256,
+        });
+
         console.log(`Built dist/${name}.js`);
     }
+
+    fs.writeFileSync(
+        path.join(distDir, "external.json"),
+        JSON.stringify(externalEntries, null, 2) + "\n"
+    );
+    fs.writeFileSync(
+        path.join(docsDir, "catalog.json"),
+        JSON.stringify(catalogEntries, null, 2) + "\n"
+    );
+
+    console.log(`Wrote dist/external.json and docs/catalog.json (${externalEntries.length} plugins)`);
 }
 
 main().catch((err) => {
