@@ -1,6 +1,6 @@
 # Equicord → Sunbird (Discord Phoenix) Compatibility Shim
 
-A compatibility shim and **30 ported Equicord / Vencord plugins** for **Discord Phoenix** via [Sunbird](https://github.com/sunbird-tools/sunbird).
+A compatibility shim and **31 ported Equicord / Vencord plugins** for **Discord Phoenix** via [Sunbird](https://github.com/sunbird-tools/sunbird).
 
 ## Easy Install (All-In-One / No Coding Required)
 
@@ -52,7 +52,7 @@ Works on Windows, macOS, Linux, Android, and iOS if Sunbird is already installed
 - **Equicord (`Equicord/Equicord`)** is built around Chromium/Electron: Webpack module scanning (`@webpack`), React component patching (`patches`), Flux store interception, and CSS/DOM injection.
 - **Sunbird (`sunbird-tools/sunbird`)** injects into Discord Phoenix, embeds **QuickJS**, and exposes a sandboxed `phoenix` TypeScript API (`crates/runtime/phoenix.d.ts`).
 
-This repository provides a compatibility shim (`src/shim/`) over `phoenix.*`, **30 ported Equicord plugins** (`src/plugins/`), and an automated audit of all 376 upstream Equicord plugins in [AUDIT.md](AUDIT.md).
+This repository provides a compatibility shim (`src/shim/`) over `phoenix.*`, **31 ported Equicord plugins** (`src/plugins/`), and an automated audit of all 376 upstream Equicord plugins in [AUDIT.md](AUDIT.md).
 
 ## API Compatibility Matrix
 
@@ -70,7 +70,7 @@ This repository provides a compatibility shim (`src/shim/`) over `phoenix.*`, **
 | Themes / CSS variables | `phoenix.themes` (`.theme.css` / `.theme.json` tokens) | Supported on Desktop Phoenix |
 | `@webpack`, `patches`, React/JSX, DOM/CSS, Canvas, WebAudio | None in QuickJS | **Not portable in JS** — requires Rust/GPUI hooks in Sunbird `crates/runtime` or `phoenix.native` |
 
-## Ported Plugins (`src/plugins/` — 30 plugins)
+## Ported Plugins (`src/plugins/` — 31 plugins)
 
 ### Message Modifiers & Chat Formatting
 - **`atSomeone`** — replaces `@someone` with a random cached guild member or DM user mention (`messages`, `gateway`, `discord`)
@@ -99,6 +99,7 @@ This repository provides a compatibility shim (`src/shim/`) over `phoenix.*`, **
 - **`copyProfileColors`** — `"Copy Profile Colors"` user menu action fetching profile gradient hex colors (`discord`)
 - **`copyUserMention`** — `"Copy User Mention"` (`<@id>`) user menu action
 - **`copyUserURLs`** — `"Copy User URL"` user menu action
+- **`equicordQuestify`** — native Phoenix Questify dashboard (`phoenix.ui.openPage`), server-rail/account/header Quests buttons, `/quests` & `/quest-complete` commands, response filtering, new/completed quest notifications, and Video/Play/Stream auto-completer (`discord`, `gateway`)
 - **`messageNotifier`** — notifications when specific user IDs send a message (`gateway`)
 - **`pingNotifications`** — customizable mention and DM notifications (`gateway`, `discord`)
 - **`repeatMessages`** — `"Repeat Message"` and `"Repeat and Reply"` message actions (`discord`)

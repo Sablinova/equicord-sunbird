@@ -28,6 +28,7 @@ function createHarness(pluginName, permissions, opts = {}) {
     const commands = new Map();
     const sendInterceptors = [];
     const requestHooks = [];
+    const responseHooks = [];
     const gatewayOn = new Map();
     const gatewayHooks = new Map();
     const gatewaySendHooks = new Map();
@@ -35,6 +36,10 @@ function createHarness(pluginName, permissions, opts = {}) {
     const menuActions = [];
     const messageAccessories = [];
     const composerButtons = [];
+    const serverButtons = [];
+    const accountButtons = [];
+    const headerButtons = [];
+    const openPages = [];
     const unloads = [];
     const toasts = [];
     const notifications = [];
@@ -169,7 +174,15 @@ function createHarness(pluginName, permissions, opts = {}) {
                 requestHooks.push({ filter, handler });
                 return () => {};
             },
-            onResponse: () => () => {},
+            onResponse(filter, handler) {
+                if (!hasPerm("discord")) throw new Error("discord.onResponse requires discord permission");
+                const entry = { filter, handler };
+                responseHooks.push(entry);
+                return () => {
+                    const idx = responseHooks.indexOf(entry);
+                    if (idx >= 0) responseHooks.splice(idx, 1);
+                };
+            },
             async me() {
                 if (!hasPerm("discord")) throw new Error("discord.me requires discord permission");
                 return opts.me ?? { id: "100", username: "tester", global_name: "Tester" };
@@ -192,9 +205,54 @@ function createHarness(pluginName, permissions, opts = {}) {
                 assert.ok(typeof options.label === "string" && options.label.length > 0, "label required");
                 const entry = { ...options };
                 composerButtons.push(entry);
-                const fn = () => {};
+                const fn = () => {
+                    const idx = composerButtons.indexOf(entry);
+                    if (idx >= 0) composerButtons.splice(idx, 1);
+                };
                 fn.update = (patch) => Object.assign(entry, patch);
                 return fn;
+            },
+            addServerListButton(options) {
+                assert.ok(typeof options.label === "string" && options.label.length > 0, "server button label required");
+                const entry = { ...options };
+                serverButtons.push(entry);
+                const fn = () => {
+                    const idx = serverButtons.indexOf(entry);
+                    if (idx >= 0) serverButtons.splice(idx, 1);
+                };
+                fn.update = (patch) => Object.assign(entry, patch);
+                return fn;
+            },
+            addAccountButton(options) {
+                assert.ok(typeof options.label === "string" && options.label.length > 0, "account button label required");
+                const entry = { ...options };
+                accountButtons.push(entry);
+                const fn = () => {
+                    const idx = accountButtons.indexOf(entry);
+                    if (idx >= 0) accountButtons.splice(idx, 1);
+                };
+                fn.update = (patch) => Object.assign(entry, patch);
+                return fn;
+            },
+            addHeaderButton(options) {
+                assert.ok(typeof options.label === "string" && options.label.length > 0, "header button label required");
+                const entry = { ...options };
+                headerButtons.push(entry);
+                const fn = () => {
+                    const idx = headerButtons.indexOf(entry);
+                    if (idx >= 0) headerButtons.splice(idx, 1);
+                };
+                fn.update = (patch) => Object.assign(entry, patch);
+                return fn;
+            },
+            openPage(options) {
+                const page = { ...options, closed: false };
+                openPages.push(page);
+                return {
+                    close() {
+                        page.closed = true;
+                    },
+                };
             },
             addMessageAction(options) {
                 messageActions.push(options);
@@ -288,12 +346,17 @@ function createHarness(pluginName, permissions, opts = {}) {
         commands,
         sendInterceptors,
         requestHooks,
+        responseHooks,
         gatewayOn,
         gatewayHooks,
         messageActions,
         menuActions,
         messageAccessories,
         composerButtons,
+        serverButtons,
+        accountButtons,
+        headerButtons,
+        openPages,
         unloads,
         toasts,
         notifications,
@@ -327,15 +390,27 @@ function createHarness(pluginName, permissions, opts = {}) {
             });
             return { result: res, replies };
         },
+        async triggerResponse(method, reqPath, status, body) {
+            let currentBody = typeof body === "string" ? body : JSON.stringify(body);
+            let currentStatus = status;
+            for (const hook of responseHooks) {
+                if (hook.filter?.method && hook.filter.method !== method) continue;
+                if (hook.filter?.pathPrefix && !reqPath.startsWith(hook.filter.pathPrefix)) continue;
+                const out = await hook.handler({ method, path: reqPath, status: currentStatus, body: currentBody });
+                if (out && typeof out.body === "string") currentBody = out.body;
+                if (out && typeof out.status === "number") currentStatus = out.status;
+            }
+            return { status: currentStatus, body: currentBody };
+        },
         unload() {
             for (const fn of unloads) fn();
         },
     };
 }
 
-test("all 30 built plugin bundles have valid banners, load under QuickJS-like globals, and unload cleanly", () => {
+test("all 31 built plugin bundles have valid banners, load under QuickJS-like globals, and unload cleanly", () => {
     const files = fs.readdirSync(distDir).filter((f) => f.endsWith(".js")).sort();
-    assert.equal(files.length, 30);
+    assert.equal(files.length, 31);
 
     for (const file of files) {
         const name = file.replace(/\.js$/, "");
@@ -356,7 +431,7 @@ test("all 30 built plugin bundles have valid banners, load under QuickJS-like gl
     }
 
     const external = JSON.parse(fs.readFileSync(path.join(distDir, "external.json"), "utf8"));
-    assert.equal(external.length, 30);
+    assert.equal(external.length, 31);
     for (const entry of external) {
         assert.match(entry.name, /^[A-Za-z0-9_-]{1,64}$/);
         assert.ok(entry.description.length > 0);
@@ -686,5 +761,130 @@ test("messageNotifier, pingNotifications, bypassStatus, atSomeone, and scheduled
     assert.equal(sm.discordCalls[0].method, "POST");
     assert.deepEqual(sm.discordCalls[0].body.content, "ping later");
     sm.unload();
+});
+
+test("equicordQuestify mounts buttons, filters responses, opens GPUI dashboard, and auto-completes quests", async () => {
+    const questsPayload = {
+        quests: [
+            {
+                id: "q-video",
+                config: {
+                    starts_at: "2026-01-01T00:00:00Z",
+                    expires_at: "2030-01-01T00:00:00Z",
+                    messages: { quest_name: "Watch Trailer", game_title: "SkyGame", game_publisher: "SkyCo" },
+                    task_config_v2: { tasks: { WATCH_VIDEO: { type: "WATCH_VIDEO", target: 15 } } },
+                    rewards_config: { rewards: [{ orb_quantity: 500, messages: { name: "500 Orbs" } }] },
+                },
+                user_status: { enrolled_at: null, completed_at: null, claimed_at: null, progress: {} },
+            },
+            {
+                id: "q-claimed",
+                config: {
+                    starts_at: "2026-01-01T00:00:00Z",
+                    expires_at: "2030-01-01T00:00:00Z",
+                    messages: { quest_name: "Already Claimed", game_title: "DoneGame", game_publisher: "DoneCo" },
+                    task_config_v2: { tasks: { PLAY_ON_DESKTOP: { type: "PLAY_ON_DESKTOP", target: 60 } } },
+                    rewards_config: { rewards: [{ messages: { name: "Avatar Frame" } }] },
+                },
+                user_status: { enrolled_at: "2026-01-02T00:00:00Z", completed_at: "2026-01-02T00:05:00Z", claimed_at: "2026-01-02T00:06:00Z", progress: {} },
+            },
+            {
+                id: "q-play",
+                config: {
+                    starts_at: "2026-01-02T00:00:00Z",
+                    expires_at: "2030-01-02T00:00:00Z",
+                    messages: { quest_name: "Stream Quest", game_title: "StreamGame", game_publisher: "StreamCo" },
+                    task_config_v2: {
+                        tasks: {
+                            STREAM_ON_DESKTOP: {
+                                type: "STREAM_ON_DESKTOP",
+                                target: 30,
+                                applications: [{ id: "app-99" }],
+                            },
+                        },
+                    },
+                    rewards_config: { rewards: [{ messages: { name: "Badge" } }] },
+                },
+                user_status: { enrolled_at: "2026-01-02T00:00:00Z", completed_at: null, claimed_at: null, progress: {} },
+            },
+        ],
+    };
+
+    const sleeps = [];
+    let videoDone = false;
+    let playBeats = 0;
+
+    const eq = createHarness("equicordQuestify", ["discord", "gateway"], {
+        sleeps,
+        advanceClockOnSleep: true,
+        settings: { hideClaimedInDiscord: true, completeVideoQuestsQuicker: true, fetchIntervalMinutes: 0 },
+        onDiscord(method, reqPath, body) {
+            if (method === "GET" && reqPath === "/quests/@me") {
+                return { status: 200, ok: true, json: () => questsPayload };
+            }
+            if (method === "POST" && reqPath === "/quests/q-video/enroll") {
+                return { status: 200, ok: true, json: () => ({ enrolled_at: "2026-01-03T00:00:00Z" }) };
+            }
+            if (method === "POST" && reqPath === "/quests/q-video/video-progress") {
+                const done = body.timestamp >= 15;
+                if (done) videoDone = true;
+                return {
+                    status: 200,
+                    ok: true,
+                    json: () => ({
+                        completed_at: done ? "2026-01-03T00:01:00Z" : null,
+                        progress: { WATCH_VIDEO: { value: body.timestamp } },
+                    }),
+                };
+            }
+            if (method === "POST" && reqPath === "/quests/q-play/heartbeat") {
+                playBeats++;
+                const done = playBeats >= 2 || body.terminal === true;
+                return {
+                    status: 200,
+                    ok: true,
+                    json: () => ({
+                        completed_at: done ? "2026-01-03T00:02:00Z" : null,
+                        progress: { STREAM_ON_DESKTOP: { value: done ? 30 : 20 } },
+                    }),
+                };
+            }
+            return { status: 200, ok: true, json: () => ({}) };
+        },
+    });
+
+    assert.equal(eq.serverButtons.length, 1);
+    assert.equal(eq.accountButtons.length, 1);
+    assert.equal(eq.headerButtons.length, 1);
+
+    eq.gatewayOn.get("ready")[0]({ user: { id: "100" } });
+
+    const filteredRes = await eq.triggerResponse("GET", "/quests/@me", 200, questsPayload);
+    const filteredJson = JSON.parse(filteredRes.body);
+    assert.equal(filteredJson.quests.length, 2);
+    assert.ok(filteredJson.quests.every((q) => q.id !== "q-claimed"));
+    assert.equal(eq.serverButtons[0].label, "Q:2");
+
+    await eq.runCommand("quests", "", undefined, "c1");
+    assert.ok(eq.openPages.length >= 1);
+    const lastPage = eq.openPages[eq.openPages.length - 1];
+    assert.equal(lastPage.title, "Equicord Questify");
+    const questTextSection = lastPage.sections.find((s) => s.title && s.title.startsWith("Quests (Page"));
+    assert.ok(questTextSection.text.includes("Watch Trailer"));
+
+    await eq.runCommand("quest-complete", "q-video", { quest_id: "q-video" }, "c1");
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(videoDone, true);
+    assert.ok(eq.discordCalls.some((c) => c.path === "/quests/q-video/enroll" && c.body.location === 11));
+    assert.ok(eq.discordCalls.some((c) => c.path === "/quests/q-video/video-progress"));
+
+    await eq.runCommand("quest-complete", "q-play", { quest_id: "q-play" }, "c1");
+    await new Promise((r) => setTimeout(r, 20));
+    const hbCall = eq.discordCalls.find((c) => c.path === "/quests/q-play/heartbeat");
+    assert.ok(hbCall);
+    assert.equal(hbCall.body.stream_key, "call:0:100");
+    assert.ok(eq.notifications.some((n) => n.title === "Quest Completed!"));
+
+    eq.unload();
 });
 

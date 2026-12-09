@@ -13,7 +13,7 @@
     "builtinOverlap": false,
     "file": "atSomeone.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/atSomeone.js",
-    "sha256": "8c673ee26ce5e2522a43b5e8d527ec58a2519c8cd191a3a3718051731d44e2e7"
+    "sha256": "87ae5fcd87e4227407248ddde979c4a92f5cf899cffa844fe5f6bc19fa3d89b1"
   },
   {
     "name": "baseDecoder",
@@ -25,7 +25,7 @@
     "builtinOverlap": false,
     "file": "baseDecoder.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/baseDecoder.js",
-    "sha256": "181e858a894d1019d30f1ea7750bd119cda3700a39ae0214ce2c9fdae47af617"
+    "sha256": "dae6d41a484d045840a9f53cc277f732c4f1ea48f1cf3f78c148794d7dad78a9"
   },
   {
     "name": "bypassStatus",
@@ -41,7 +41,7 @@
     "builtinOverlap": false,
     "file": "bypassStatus.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/bypassStatus.js",
-    "sha256": "f1013f0cc8cf51cb2b16d4f1e7d59c35797072d4ec143d73939d8375af5dddf7"
+    "sha256": "18271be987271795348dacfdc1c1b6856caec73150540fd4afcd03fedd885c89"
   },
   {
     "name": "clearURLs",
@@ -55,7 +55,7 @@
     "builtinOverlap": true,
     "file": "clearURLs.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/clearURLs.js",
-    "sha256": "af6809e2328052b9b784c720faf96d4ab29e92d028f01583217cce923c2f7684"
+    "sha256": "92ddc5a2019ef057bc1b76281c0acb957d30b8ab20eedee59fb83754474b22ba"
   },
   {
     "name": "copyProfileColors",
@@ -69,7 +69,7 @@
     "builtinOverlap": false,
     "file": "copyProfileColors.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/copyProfileColors.js",
-    "sha256": "4c72f96c97a6a245f36ad93f1dd649cf6b8f6bc03a821e283d16ae6f84e8394d"
+    "sha256": "a05233edfda8f402823a806d0d0fcacf798e4b115328648b2ef2b8a7ace55d4c"
   },
   {
     "name": "copyUserMention",
@@ -81,7 +81,7 @@
     "builtinOverlap": false,
     "file": "copyUserMention.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/copyUserMention.js",
-    "sha256": "ae331e6438ce593c4ea3547d5794fce8606b092f939fdbf29355026b0134cfbe"
+    "sha256": "1832f0404e188c04ac34dc2a029136466bc115489aa0cb58abc0cc818abddfac"
   },
   {
     "name": "copyUserURLs",
@@ -93,7 +93,22 @@
     "builtinOverlap": false,
     "file": "copyUserURLs.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/copyUserURLs.js",
-    "sha256": "15c0c59b300369fa9173dc61bceeae79a43557e49f0050135b50b66e8d8875cd"
+    "sha256": "163c4f41de51285a7ad792f15efc96d548c73148e8f109d97b98de93578dda6c"
+  },
+  {
+    "name": "equicordQuestify",
+    "description": "Native Phoenix Questify: server/account Quests buttons, GPUI Quest dashboard, notifications, response hiding, and Video/Play/Stream auto-completer",
+    "version": "0.1.0",
+    "author": "equicord-sunbird",
+    "permissions": [
+      "discord",
+      "gateway"
+    ],
+    "category": "UI & Context",
+    "builtinOverlap": false,
+    "file": "equicordQuestify.js",
+    "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/equicordQuestify.js",
+    "sha256": "fd8b8026093203e6502452f3bc7e5ccf0142a9d41e4463283de285d77a366e99"
   },
   {
     "name": "friendInvites",
@@ -108,7 +123,7 @@
     "builtinOverlap": false,
     "file": "friendInvites.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/friendInvites.js",
-    "sha256": "545f683820ef0843fac39076e6ef80189aab07c383c8832427e4ef2078c83949"
+    "sha256": "f1b7c2b92547f32c8cec89961806075dab012892e8e65beceede06dcf8a33f3b"
   },
   {
     "name": "googleThat",
@@ -120,7 +135,7 @@
     "builtinOverlap": false,
     "file": "googleThat.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/googleThat.js",
-    "sha256": "74c5eaa13ba16dcc4a9817d8cf42766bb50ad7b9114e7289efee3f9b5a9d8895"
+    "sha256": "53757fd4fc6e3d4acfa85492ccb1dc906be1cbca33f86a53ee340e8226c12cb5"
   },
   {
     "name": "greentext",
@@ -134,7 +149,7 @@
     "builtinOverlap": false,
     "file": "greentext.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/greentext.js",
-    "sha256": "5a79e69e027b348572874695a58bce1a50d25b093ab502af3363407db2af28ab"
+    "sha256": "95141032d3bfad1326b430d160e283f6ad44e27a9685d4c996f873ddd591d188"
   },
   {
     "name": "ingtoninator",
@@ -148,7 +163,7 @@
     "builtinOverlap": false,
     "file": "ingtoninator.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/ingtoninator.js",
-    "sha256": "1c2fea5c12d3f221f0682b2fe601bd7a9e53ea717559e30e3ed638fa32ef0c24"
+    "sha256": "de7d07c3bc62494093f5005bcf64d05dae807dc42f7ce39db7fc87db86908911"
   },
   {
     "name": "messageNotifier",
@@ -162,7 +177,7 @@
     "builtinOverlap": false,
     "file": "messageNotifier.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/messageNotifier.js",
-    "sha256": "6594842ba4a217efd84133dec480154054cbba8e929186a48ec0cbd471c1e8e2"
+    "sha256": "161ad73519eb3aaa9c88f1ba6f903396da70759703212ad07ad152f24d74bced"
   },
   {
     "name": "moreCommands",
@@ -178,7 +193,7 @@
     "builtinOverlap": false,
     "file": "moreCommands.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/moreCommands.js",
-    "sha256": "6cd82fb5a17b44724bda7ed05014a43d287a0697ef927ee23747fdb4ec30e429"
+    "sha256": "02ea228b8981c9452d1d273b5c62330eed3fda2864eaa0fa75c01838b0cf82a2"
   },
   {
     "name": "normalizeMessageLinks",
@@ -194,7 +209,7 @@
     "builtinOverlap": false,
     "file": "normalizeMessageLinks.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/normalizeMessageLinks.js",
-    "sha256": "702b85dfa66d1eca8246b5638a9e4940c10ffd538e5b12a0bd459ad8337b154b"
+    "sha256": "2b28c1867abbe623f0c2682f3d0e402fd6ed4b2529a08c66eed0d1114d3d78ec"
   },
   {
     "name": "pingNotifications",
@@ -209,7 +224,7 @@
     "builtinOverlap": false,
     "file": "pingNotifications.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/pingNotifications.js",
-    "sha256": "87ae516542487281203e9f9e4397b746340470113473b40621adb87e2830b343"
+    "sha256": "0a30e145b9a36f8f3b5115fdf7571fa512be386dba7885530b7937546708ec17"
   },
   {
     "name": "polishWording",
@@ -223,7 +238,7 @@
     "builtinOverlap": false,
     "file": "polishWording.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/polishWording.js",
-    "sha256": "fc6774e8ce626726fbda91e111a2b4c7cf949b4888fab8ffaab1033064456180"
+    "sha256": "4ac168a4f43de6f728308f658789750efaa86b63fa4325a9a0ee5b95620fcb44"
   },
   {
     "name": "repeatMessages",
@@ -237,7 +252,7 @@
     "builtinOverlap": false,
     "file": "repeatMessages.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/repeatMessages.js",
-    "sha256": "fcf0aa8e1b49db84f4359662cb6aae1de1d8df8e533271641cafa99fbd18b936"
+    "sha256": "8cea60ce50ebbac7654d7b139a2f33cd420f5c2562f1a856c9f93a8b3eb27e89"
   },
   {
     "name": "replyPingControl",
@@ -252,7 +267,7 @@
     "builtinOverlap": false,
     "file": "replyPingControl.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/replyPingControl.js",
-    "sha256": "0b33b6fe2e4fafef97d454d4a76ca79ef5f36c04dc812533a433755d6b2af2e2"
+    "sha256": "3731445890a247e35fb71e263c34499d406c12a3e8d2e646c2c6c15796e59300"
   },
   {
     "name": "scheduledMessages",
@@ -267,7 +282,7 @@
     "builtinOverlap": false,
     "file": "scheduledMessages.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/scheduledMessages.js",
-    "sha256": "b4ace44d90e992798d8ba434c184e088b1a8218aa7b46e36bbe74e9c95ff26ad"
+    "sha256": "bcd3349f58d551772de78db6dc59fa785a8b3265a346315aa3ac52b17abd2079"
   },
   {
     "name": "sedEnhanced",
@@ -283,7 +298,7 @@
     "builtinOverlap": false,
     "file": "sedEnhanced.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/sedEnhanced.js",
-    "sha256": "3f4906a0c8dc5ef84940f262865e11abea92c982fe16bc83ce9a0caee2231b91"
+    "sha256": "7fe65d150522a33f0cf222bdbea9fdc34ffd0cdf4060b8bb9abde4cfb406ca53"
   },
   {
     "name": "signature",
@@ -297,7 +312,7 @@
     "builtinOverlap": false,
     "file": "signature.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/signature.js",
-    "sha256": "30a4c139ba2e93a2787d55156873356fe3441708cd2d49cf9130e2563fceeb37"
+    "sha256": "7c2633ede70d30b4558f294312a5efaa21d836e9229f520e322635ca7d154038"
   },
   {
     "name": "splitLargeMessages",
@@ -313,7 +328,7 @@
     "builtinOverlap": false,
     "file": "splitLargeMessages.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/splitLargeMessages.js",
-    "sha256": "3ca3a5ec3915986cc32c52df9c18455d5f9b385ed64e6804004fada30aa65c42"
+    "sha256": "087065a6a6bf5c816674376355107f7d5e0bb8179ca67ac9b2aa1c13028b64ab"
   },
   {
     "name": "stickerBlocker",
@@ -327,7 +342,7 @@
     "builtinOverlap": false,
     "file": "stickerBlocker.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/stickerBlocker.js",
-    "sha256": "4cfb3834cd90bd8938648e9c3d0f5a23264ae8e104ae29009b52c44d6db60207"
+    "sha256": "8b2f119847467a4685ea3f56b94bdc3349736ac882958fac3a47fcd434ddcd45"
   },
   {
     "name": "talkInReverse",
@@ -341,7 +356,7 @@
     "builtinOverlap": false,
     "file": "talkInReverse.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/talkInReverse.js",
-    "sha256": "12fe79e70300c85f7700520ee2fab9fccbcbb0af00bed8cce84cff61f3dd7c7a"
+    "sha256": "7bf0e9f202ee3d6a4a04a1ef540b712fda32e269cdfc0b4a34fa0e8301887b6f"
   },
   {
     "name": "textReplace",
@@ -355,7 +370,7 @@
     "builtinOverlap": true,
     "file": "textReplace.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/textReplace.js",
-    "sha256": "6efdfea5198b88c97c7d1f87ba59e5145558571b84c416e879b0c477af206b18"
+    "sha256": "ec163997862f988fc013485f24139dc73c5dc290058c9a4ba398ddeab2435b51"
   },
   {
     "name": "toneIndicators",
@@ -367,7 +382,7 @@
     "builtinOverlap": false,
     "file": "toneIndicators.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/toneIndicators.js",
-    "sha256": "d4a71c333018dc8f5135de0a20f2c80995d53f13d90844631a412db801e1d82f"
+    "sha256": "c61dc52dde697389a829aa3ed151b05f25421da5e65a58e48a910f943bd191fb"
   },
   {
     "name": "unindent",
@@ -382,7 +397,7 @@
     "builtinOverlap": false,
     "file": "unindent.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/unindent.js",
-    "sha256": "3b5daa2de83f143581bb23fd4fef0bdff81343bd7c92e24c1f7591d4878b29e1"
+    "sha256": "bab24071b00197e800611432bc27776f24e2f9aed1f66ca7bff91842fc3416f0"
   },
   {
     "name": "unitConverter",
@@ -394,7 +409,7 @@
     "builtinOverlap": false,
     "file": "unitConverter.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/unitConverter.js",
-    "sha256": "ce461866f01c010bdcf78f8ac96c642b20e1abd2a6d4d9df30fc35e88a54fdd7"
+    "sha256": "2281ed714262c7479b0bea8d645b026b681169fb46eef73f9320fa229ffd46fc"
   },
   {
     "name": "voiceChatUtils",
@@ -409,7 +424,7 @@
     "builtinOverlap": false,
     "file": "voiceChatUtils.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/voiceChatUtils.js",
-    "sha256": "5e8fe27dbb61075de57f161a7338fbc61790671e1529ee59c3e2e672646938d0"
+    "sha256": "f4d2d9d9e5754c8c38f4fe72470b960a4c8d619f5db94af2999b8859d37cf61f"
   },
   {
     "name": "writeUpperCase",
@@ -423,6 +438,6 @@
     "builtinOverlap": false,
     "file": "writeUpperCase.js",
     "url": "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/writeUpperCase.js",
-    "sha256": "a9697df40f98900dd56df8aee6e0e5b64f74fccbcb0fa74ab24a34af6db421d1"
+    "sha256": "38639848c215883838142ae42a9808b4e73918a9194b68cdcb9233384396ffd0"
   }
 ]

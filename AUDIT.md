@@ -5,14 +5,14 @@ Automated scan of `Equicord/Equicord` (`src/plugins` + `src/equicordplugins`) ag
 ## Summary
 
 - **Total Equicord plugins scanned:** 376
-- **Ported in this repository (`src/plugins/`):** 30
+- **Ported in this repository (`src/plugins/`):** 31
 - **Direct name overlap already shipped by `sunbird-tools/sunbird`:** 38
 - **Patchless / CSS-free / Native-free in Equicord:** 73
 - **Declare Webpack `patches`:** 257
 - **Include `.css` stylesheets:** 152
 - **Include Electron `native.ts` modules:** 24
 
-## Ported Plugins in This Repository (30)
+## Ported Plugins in This Repository (31)
 
 - `atSomeone`
 - `baseDecoder`
@@ -21,6 +21,7 @@ Automated scan of `Equicord/Equicord` (`src/plugins` + `src/equicordplugins`) ag
 - `copyProfileColors`
 - `copyUserMention`
 - `copyUserURLs`
+- `equicordQuestify` (Phoenix-native adaptation of `equicordplugins/questify`, named separately so it never collides with Sunbird's `questify.wasm`)
 - `friendInvites`
 - `googleThat`
 - `greentext`

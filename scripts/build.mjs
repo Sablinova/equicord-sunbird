@@ -23,6 +23,7 @@ const CATEGORY_MAP = {
     copyProfileColors: "UI & Context",
     copyUserMention: "UI & Context",
     copyUserURLs: "UI & Context",
+    equicordQuestify: "UI & Context",
     friendInvites: "Commands",
     googleThat: "Commands",
     greentext: "Messages",
@@ -104,63 +105,72 @@ async function main() {
         ? `https://github.com/${REPO_SLUG}/releases/download/${RELEASE_TAG}/`
         : `https://github.com/${REPO_SLUG}/releases/latest/download/`;
 
-    for (const name of entries) {
-        const pluginDir = path.join(pluginsDir, name);
-        const entryPoint = path.join(pluginDir, "src", "index.ts");
-        const manifestPath = path.join(pluginDir, "manifest.ts");
+    const builtItems = await Promise.all(
+        entries.map(async (name) => {
+            const pluginDir = path.join(pluginsDir, name);
+            const entryPoint = path.join(pluginDir, "src", "index.ts");
+            const manifestPath = path.join(pluginDir, "manifest.ts");
 
-        if (!fs.existsSync(entryPoint) || !fs.existsSync(manifestPath)) {
-            console.warn(`Skipping ${name}: missing src/index.ts or manifest.ts`);
-            continue;
-        }
+            if (!fs.existsSync(entryPoint) || !fs.existsSync(manifestPath)) {
+                console.warn(`Skipping ${name}: missing src/index.ts or manifest.ts`);
+                return null;
+            }
 
-        const manifest = await readManifest(manifestPath);
-        const banner = formatManifestBanner(manifest);
-        const outfile = path.join(distDir, `${name}.js`);
+            const manifest = await readManifest(manifestPath);
+            const banner = formatManifestBanner(manifest);
+            const outfile = path.join(distDir, `${name}.js`);
 
-        await build({
-            entryPoints: [entryPoint],
-            outfile,
-            bundle: true,
-            format: "iife",
-            target: "es2023",
-            platform: "neutral",
-            mainFields: ["module", "main"],
-            banner: banner ? { js: banner } : undefined,
-            alias: {
-                "@utils": path.join(rootDir, "src", "shim", "utils"),
-                "@api": path.join(rootDir, "src", "shim", "api"),
-                "@webpack/common": path.join(rootDir, "src", "shim", "webpack", "common.ts"),
-            },
-        });
+            await build({
+                entryPoints: [entryPoint],
+                outfile,
+                bundle: true,
+                format: "iife",
+                target: "es2023",
+                platform: "neutral",
+                mainFields: ["module", "main"],
+                banner: banner ? { js: banner } : undefined,
+                alias: {
+                    "@utils": path.join(rootDir, "src", "shim", "utils"),
+                    "@api": path.join(rootDir, "src", "shim", "api"),
+                    "@webpack/common": path.join(rootDir, "src", "shim", "webpack", "common.ts"),
+                },
+            });
 
-        const sha256 = sha256Hex(outfile);
-        const url = `${downloadBase}${name}.js`;
+            const sha256 = sha256Hex(outfile);
+            const url = `${downloadBase}${name}.js`;
 
-        externalEntries.push({
-            name,
-            description: manifest.description,
-            ...(manifest.warning ? { warning: manifest.warning } : {}),
-            ...(manifest.platform ? { platform: manifest.platform } : {}),
-            format: "js",
-            url,
-            sha256,
-        });
+            return {
+                name,
+                externalEntry: {
+                    name,
+                    description: manifest.description,
+                    ...(manifest.warning ? { warning: manifest.warning } : {}),
+                    ...(manifest.platform ? { platform: manifest.platform } : {}),
+                    format: "js",
+                    url,
+                    sha256,
+                },
+                catalogEntry: {
+                    name,
+                    description: manifest.description,
+                    version: manifest.version,
+                    author: manifest.author,
+                    permissions: manifest.permissions ?? [],
+                    category: CATEGORY_MAP[name] ?? "Utilities",
+                    builtinOverlap: OVERLAP_BUILTINS.has(name),
+                    file: `${name}.js`,
+                    url: `https://github.com/${REPO_SLUG}/releases/latest/download/${name}.js`,
+                    sha256,
+                },
+            };
+        })
+    );
 
-        catalogEntries.push({
-            name,
-            description: manifest.description,
-            version: manifest.version,
-            author: manifest.author,
-            permissions: manifest.permissions ?? [],
-            category: CATEGORY_MAP[name] ?? "Utilities",
-            builtinOverlap: OVERLAP_BUILTINS.has(name),
-            file: `${name}.js`,
-            url: `https://github.com/${REPO_SLUG}/releases/latest/download/${name}.js`,
-            sha256,
-        });
-
-        console.log(`Built dist/${name}.js`);
+    for (const item of builtItems) {
+        if (!item) continue;
+        externalEntries.push(item.externalEntry);
+        catalogEntries.push(item.catalogEntry);
+        console.log(`Built dist/${item.name}.js`);
     }
 
     fs.writeFileSync(

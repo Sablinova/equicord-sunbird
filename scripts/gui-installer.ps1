@@ -404,8 +404,8 @@ function Invoke-EquicordSunbirdInstaller {
     $statusLbl.Size = New-Object System.Drawing.Size(676, 22)
     $form.Controls.Add($statusLbl)
 
-    $recBtn = New-Btn "Recommended (28)" 16 582 132 $surface
-    $allBtn = New-Btn "All (30)" 154 582 76 $surface
+    $recBtn = New-Btn "Recommended" 16 582 132 $surface
+    $allBtn = New-Btn "All" 154 582 76 $surface
     $noneBtn = New-Btn "Clear" 236 582 64 $surface
     $openBtn = New-Btn "Open Folder" 306 582 96 $surface
     $removeBtn = New-Btn "Remove" 408 582 78 $danger
@@ -545,6 +545,9 @@ function Invoke-EquicordSunbirdInstaller {
     $form.Add_Shown({
         try {
             $uiState.Catalog = @(Get-PluginIndex)
+            $recCount = @($uiState.Catalog | Where-Object { $BuiltinOverlap -notcontains $_.name }).Count
+            $recBtn.Text = "Recommended ($recCount)"
+            $allBtn.Text = "All ($($uiState.Catalog.Count))"
             & $refreshList
             $phoenixStatus = if ($phoenixBox.Text) { "Phoenix found" } else { "Phoenix not found (click Get Phoenix)" }
             $sunbirdStatus = if (Test-Path $SunbirdLauncherExe) { "Sunbird installed" } else { "Sunbird will be installed" }
