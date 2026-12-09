@@ -2,12 +2,34 @@
 
 A compatibility shim and **30 ported Equicord / Vencord plugins** for **Discord Phoenix** via [Sunbird](https://github.com/sunbird-tools/sunbird).
 
-## Easy Install (No Coding Required)
+## Easy Install (All-In-One / No Coding Required)
 
-> Prerequisite: Install [Sunbird](https://github.com/sunbird-tools/sunbird) for Discord Phoenix first.
+### Option 1 — Windows All-In-One Installer (GUI or 1-Command CLI)
+Detects Discord Phoenix, downloads/installs Sunbird (`sunbird.exe`), registers `Sablinova/equicord-sunbird` in `repos.json` for in-app updates, verifies SHA-256 checksums, and installs the Equicord plugins:
 
-### Option 1 — In-App Sunbird Repository (Easiest, All Platforms)
-Works on Windows, macOS, Linux, Android, and iOS with automatic updates:
+**Launch the GUI installer:**
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/gui-installer.ps1 | iex"
+```
+
+**Or silent headless all-in-one (installs Sunbird + registers repo + installs 28 recommended plugins + launches):**
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/gui-installer.ps1))) -AllInOne -Launch
+```
+
+*(If you don't have Discord Phoenix installed on Windows yet, click **Get Phoenix** in the GUI or grab it from [sunbird.tools](https://sunbird.tools/).)*
+
+### Option 2 — Linux & macOS All-In-One Script
+Installs Discord Phoenix + Sunbird via Sunbird's official installer, registers `Sablinova/equicord-sunbird` in `repos.json`, and installs the Equicord plugins:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/install-all.sh | sh
+```
+
+*(Pass `--all` to include plugins that overlap Sunbird built-ins, or `--plugins-only` if Sunbird is already installed.)*
+
+### Option 3 — In-App Sunbird Repository (All Platforms, Zero Scripts)
+Works on Windows, macOS, Linux, Android, and iOS if Sunbird is already installed:
 1. Open Discord Phoenix → **Settings → Sunbird → Repositories**.
 2. Add:
    ```text
@@ -15,14 +37,7 @@ Works on Windows, macOS, Linux, Android, and iOS with automatic updates:
    ```
 3. Browse and toggle/install any plugin directly inside Discord.
 
-### Option 2 — Windows GUI Installer
-Opens a checklist UI to pick plugins, verify SHA-256 checksums, and install them straight into `%LOCALAPPDATA%\DiscordPhoenix\sunbird\plugins`:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/Sablinova/equicord-sunbird/main/scripts/gui-installer.ps1 | iex"
-```
-
-### Option 3 — Web Catalog & Manual Download
+### Option 4 — Web Catalog & Manual Download
 - Browse, search, and copy individual plugin URLs on the [Plugin Catalog](https://sablinova.github.io/equicord-sunbird/) (or download `equicord-sunbird-plugins.zip` from [Latest Release](https://github.com/Sablinova/equicord-sunbird/releases/latest)).
 - Copy the `.js` files you want into `%LOCALAPPDATA%\DiscordPhoenix\sunbird\plugins` (or install from URL inside **Settings → Sunbird**).
 

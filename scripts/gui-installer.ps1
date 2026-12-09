@@ -1,6 +1,11 @@
-param(
+﻿param(
+    [switch]$AllInOne,
     [switch]$InstallRecommended,
     [switch]$InstallAll,
+    [switch]$InstallSunbird,
+    [switch]$RegisterRepo,
+    [switch]$Launch,
+    [string]$DiscordDir = "",
     [string]$TargetDir = (Join-Path $env:LOCALAPPDATA "DiscordPhoenix\sunbird\plugins")
 )
 
@@ -9,12 +14,113 @@ $ErrorActionPreference = "Stop"
 
 $ExternalUrl = "https://github.com/Sablinova/equicord-sunbird/releases/latest/download/external.json"
 $BuiltinOverlap = @("clearURLs", "textReplace")
+$SunbirdHome = Split-Path -Parent $TargetDir
+$SunbirdLauncherDir = Join-Path $env:LOCALAPPDATA "Sunbird"
+$SunbirdLauncherExe = Join-Path $SunbirdLauncherDir "sunbird.exe"
+
+function Get-SunbirdArchAsset {
+    $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+    if ($arch -eq "Arm64") {
+        return "sunbird-windows-aarch64.exe"
+    }
+    return "sunbird-windows-x86_64.exe"
+}
+
+function Find-DiscordPhoenixInstalls {
+    $found = New-Object System.Collections.Generic.List[string]
+    $candidates = New-Object System.Collections.Generic.List[string]
+    $candidates.Add((Join-Path $env:LOCALAPPDATA "DiscordPhoenix\app"))
+
+    foreach ($root in @($env:LOCALAPPDATA, (Join-Path $env:LOCALAPPDATA "Programs"))) {
+        if (-not (Test-Path $root)) { continue }
+        foreach ($d in (Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue)) {
+            $candidates.Add((Join-Path $d.FullName "app"))
+            $candidates.Add($d.FullName)
+        }
+    }
+
+    foreach ($dir in $candidates) {
+        if (-not (Test-Path $dir)) { continue }
+        $isPhoenix = ((Test-Path (Join-Path $dir "discord_media.exe")) -or (Test-Path (Join-Path $dir "discord-packaging.json"))) -and (-not (Test-Path (Join-Path $dir "Update.exe")))
+        if ($isPhoenix -and -not $found.Contains($dir)) {
+            $found.Add($dir)
+        }
+    }
+    return $found
+}
 
 function Get-PluginIndex {
     $wc = New-Object System.Net.WebClient
     $wc.Headers.Add("User-Agent", "equicord-sunbird-installer")
     $json = $wc.DownloadString($ExternalUrl)
     return ($json | ConvertFrom-Json)
+}
+
+function Add-EquicordSunbirdRepo {
+    New-Item -ItemType Directory -Force -Path $SunbirdHome | Out-Null
+    $reposFile = Join-Path $SunbirdHome "repos.json"
+    $list = @()
+    if (Test-Path $reposFile) {
+        try {
+            $parsed = Get-Content -Raw $reposFile | ConvertFrom-Json
+            if ($parsed -is [System.Collections.IEnumerable] -and -not ($parsed -is [string])) {
+                $list = @($parsed)
+            }
+        } catch {
+            $list = @()
+        }
+    }
+    if ($list -notcontains $ExternalUrl) {
+        $list += $ExternalUrl
+        $json = ConvertTo-Json -InputObject @($list)
+        [System.IO.File]::WriteAllText($reposFile, $json + "`n", [System.Text.UTF8Encoding]::new($false))
+    }
+}
+
+function Update-PluginSources([string[]]$InstalledNames) {
+    if ($InstalledNames.Count -eq 0) { return }
+    New-Item -ItemType Directory -Force -Path $SunbirdHome | Out-Null
+    $sourcesFile = Join-Path $SunbirdHome "plugin-sources.json"
+    $map = @{}
+    if (Test-Path $sourcesFile) {
+        try {
+            $existing = Get-Content -Raw $sourcesFile | ConvertFrom-Json
+            foreach ($p in $existing.PSObject.Properties) {
+                $map[$p.Name] = $p.Value
+            }
+        } catch {
+            $map = @{}
+        }
+    }
+    foreach ($name in $InstalledNames) {
+        $map[$name] = $ExternalUrl
+    }
+    $json = ConvertTo-Json -InputObject $map
+    [System.IO.File]::WriteAllText($sourcesFile, $json + "`n", [System.Text.UTF8Encoding]::new($false))
+}
+
+function Install-SunbirdLauncher([string]$ChosenDiscordDir) {
+    $asset = Get-SunbirdArchAsset
+    $url = "https://github.com/sunbird-tools/sunbird/releases/latest/download/$asset"
+    $tempExe = Join-Path $env:TEMP $asset
+
+    $wc = New-Object System.Net.WebClient
+    $wc.Headers.Add("User-Agent", "equicord-sunbird-installer")
+    $wc.DownloadFile($url, $tempExe)
+
+    New-Item -ItemType Directory -Force -Path $SunbirdLauncherDir | Out-Null
+    Copy-Item -Force $tempExe $SunbirdLauncherExe
+    Remove-Item -Force $tempExe -ErrorAction SilentlyContinue
+
+    if ($ChosenDiscordDir -and (Test-Path $ChosenDiscordDir)) {
+        [System.IO.File]::WriteAllText(
+            (Join-Path $SunbirdLauncherDir "discord.txt"),
+            $ChosenDiscordDir,
+            [System.Text.UTF8Encoding]::new($false)
+        )
+    }
+
+    return $SunbirdLauncherExe
 }
 
 function Install-PluginEntry {
@@ -39,18 +145,53 @@ function Install-PluginEntry {
     [System.IO.File]::WriteAllBytes($outPath, $bytes)
 }
 
-if ($InstallRecommended -or $InstallAll) {
-    $items = Get-PluginIndex
-    $selected = if ($InstallAll) {
-        $items
-    } else {
-        $items | Where-Object { $BuiltinOverlap -notcontains $_.name }
+if ($AllInOne) {
+    $InstallSunbird = $true
+    $RegisterRepo = $true
+    if (-not $InstallAll) { $InstallRecommended = $true }
+}
+
+if ($InstallSunbird -or $InstallRecommended -or $InstallAll -or $RegisterRepo) {
+    $phoenixInstalls = Find-DiscordPhoenixInstalls
+    $selectedDiscord = if ($DiscordDir) { $DiscordDir } elseif ($phoenixInstalls.Count -gt 0) { $phoenixInstalls[0] } else { "" }
+
+    if ($InstallSunbird) {
+        if (-not $selectedDiscord) {
+            Write-Warning "No Discord Phoenix install detected yet. Download/install Discord Phoenix from https://sunbird.tools/ first."
+        }
+        $exe = Install-SunbirdLauncher -ChosenDiscordDir $selectedDiscord
+        Write-Host "Installed Sunbird launcher to $exe"
     }
-    foreach ($item in $selected) {
-        Install-PluginEntry -Entry $item -OutDir $TargetDir
-        Write-Host "Installed $($item.name).js"
+
+    if ($RegisterRepo -or $InstallRecommended -or $InstallAll) {
+        Add-EquicordSunbirdRepo
+        Write-Host "Registered Sablinova/equicord-sunbird in $(Join-Path $SunbirdHome 'repos.json')"
     }
-    Write-Host "Done! Installed $($selected.Count) plugin(s) to $TargetDir"
+
+    if ($InstallRecommended -or $InstallAll) {
+        $items = Get-PluginIndex
+        $selected = if ($InstallAll) {
+            $items
+        } else {
+            $items | Where-Object { $BuiltinOverlap -notcontains $_.name }
+        }
+        $installedNames = @()
+        foreach ($item in $selected) {
+            Install-PluginEntry -Entry $item -OutDir $TargetDir
+            $installedNames += $item.name
+            Write-Host "Installed $($item.name).js"
+        }
+        Update-PluginSources -InstalledNames $installedNames
+        Write-Host "Done! Installed $($selected.Count) plugin(s) to $TargetDir"
+    }
+
+    if ($Launch -and (Test-Path $SunbirdLauncherExe)) {
+        if ($selectedDiscord) {
+            Start-Process -FilePath $SunbirdLauncherExe -ArgumentList @("--discord", $selectedDiscord)
+        } else {
+            Start-Process -FilePath $SunbirdLauncherExe
+        }
+    }
     return
 }
 
@@ -62,47 +203,86 @@ $surface = [System.Drawing.Color]::FromArgb(43, 45, 49)
 $text = [System.Drawing.Color]::FromArgb(242, 243, 245)
 $muted = [System.Drawing.Color]::FromArgb(148, 155, 164)
 $blurple = [System.Drawing.Color]::FromArgb(88, 101, 242)
+$green = [System.Drawing.Color]::FromArgb(35, 165, 90)
 $danger = [System.Drawing.Color]::FromArgb(218, 55, 60)
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "Equicord -> Sunbird Plugin Installer"
-$form.Size = New-Object System.Drawing.Size(680, 610)
-$form.MinimumSize = New-Object System.Drawing.Size(620, 520)
+$form.Text = "Equicord -> Sunbird All-In-One Installer"
+$form.Size = New-Object System.Drawing.Size(720, 690)
+$form.MinimumSize = New-Object System.Drawing.Size(660, 600)
 $form.StartPosition = "CenterScreen"
 $form.BackColor = $bg
 $form.ForeColor = $text
 $form.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
 
+function New-Btn([string]$label, [int]$x, [int]$y, [int]$w, [System.Drawing.Color]$color) {
+    $b = New-Object System.Windows.Forms.Button
+    $b.Text = $label
+    $b.Location = New-Object System.Drawing.Point($x, $y)
+    $b.Size = New-Object System.Drawing.Size($w, 30)
+    $b.FlatStyle = "Flat"
+    $b.FlatAppearance.BorderSize = 0
+    $b.BackColor = $color
+    $b.ForeColor = $text
+    return $b
+}
+
 $titleLbl = New-Object System.Windows.Forms.Label
-$titleLbl.Text = "Equicord Plugins for Discord Phoenix (Sunbird)"
+$titleLbl.Text = "Equicord -> Sunbird All-In-One Setup"
 $titleLbl.Font = New-Object System.Drawing.Font("Segoe UI Semibold", 13)
-$titleLbl.Location = New-Object System.Drawing.Point(16, 14)
+$titleLbl.Location = New-Object System.Drawing.Point(16, 12)
 $titleLbl.AutoSize = $true
 $form.Controls.Add($titleLbl)
 
-$subLbl = New-Object System.Windows.Forms.Label
-$subLbl.Text = "Tip: You can also add 'Sablinova/equicord-sunbird' inside Settings -> Sunbird -> Repositories for auto-updates."
-$subLbl.ForeColor = $muted
-$subLbl.Location = New-Object System.Drawing.Point(16, 42)
-$subLbl.Size = New-Object System.Drawing.Size(630, 20)
-$form.Controls.Add($subLbl)
+$phoenixLbl = New-Object System.Windows.Forms.Label
+$phoenixLbl.Text = "Discord Phoenix folder:"
+$phoenixLbl.ForeColor = $muted
+$phoenixLbl.Location = New-Object System.Drawing.Point(16, 46)
+$phoenixLbl.AutoSize = $true
+$form.Controls.Add($phoenixLbl)
+
+$phoenixBox = New-Object System.Windows.Forms.TextBox
+$detectedInstalls = Find-DiscordPhoenixInstalls
+$phoenixBox.Text = if ($DiscordDir) { $DiscordDir } elseif ($detectedInstalls.Count -gt 0) { $detectedInstalls[0] } else { "" }
+$phoenixBox.Location = New-Object System.Drawing.Point(16, 66)
+$phoenixBox.Size = New-Object System.Drawing.Size(486, 26)
+$phoenixBox.BackColor = $surface
+$phoenixBox.ForeColor = $text
+$phoenixBox.BorderStyle = "FixedSingle"
+$form.Controls.Add($phoenixBox)
+
+$browsePhoenixBtn = New-Btn "Browse..." 508 65 86 $surface
+$browsePhoenixBtn.Height = 27
+$browsePhoenixBtn.Add_Click({
+    $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+    if ($phoenixBox.Text) { $dlg.SelectedPath = $phoenixBox.Text }
+    if ($dlg.ShowDialog() -eq "OK") { $phoenixBox.Text = $dlg.SelectedPath }
+})
+$form.Controls.Add($browsePhoenixBtn)
+
+$getPhoenixBtn = New-Btn "Get Phoenix" 600 65 92 $surface
+$getPhoenixBtn.Height = 27
+$getPhoenixBtn.Add_Click({ Start-Process "https://sunbird.tools/" })
+$form.Controls.Add($getPhoenixBtn)
+
+$pluginsLbl = New-Object System.Windows.Forms.Label
+$pluginsLbl.Text = "Sunbird plugins folder:"
+$pluginsLbl.ForeColor = $muted
+$pluginsLbl.Location = New-Object System.Drawing.Point(16, 100)
+$pluginsLbl.AutoSize = $true
+$form.Controls.Add($pluginsLbl)
 
 $pathBox = New-Object System.Windows.Forms.TextBox
 $pathBox.Text = $TargetDir
-$pathBox.Location = New-Object System.Drawing.Point(16, 70)
-$pathBox.Size = New-Object System.Drawing.Size(540, 26)
+$pathBox.Location = New-Object System.Drawing.Point(16, 120)
+$pathBox.Size = New-Object System.Drawing.Size(578, 26)
 $pathBox.BackColor = $surface
 $pathBox.ForeColor = $text
 $pathBox.BorderStyle = "FixedSingle"
 $form.Controls.Add($pathBox)
 
-$browseBtn = New-Object System.Windows.Forms.Button
-$browseBtn.Text = "Browse..."
-$browseBtn.Location = New-Object System.Drawing.Point(564, 69)
-$browseBtn.Size = New-Object System.Drawing.Size(84, 27)
-$browseBtn.FlatStyle = "Flat"
-$browseBtn.BackColor = $surface
-$browseBtn.ForeColor = $text
+$browseBtn = New-Btn "Browse..." 600 119 92 $surface
+$browseBtn.Height = 27
 $browseBtn.Add_Click({
     $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
     $dlg.SelectedPath = $pathBox.Text
@@ -113,9 +293,23 @@ $browseBtn.Add_Click({
 })
 $form.Controls.Add($browseBtn)
 
+$sunbirdChk = New-Object System.Windows.Forms.CheckBox
+$sunbirdChk.Text = "Install / update Sunbird launcher (%LOCALAPPDATA%\Sunbird\sunbird.exe)"
+$sunbirdChk.Checked = -not (Test-Path $SunbirdLauncherExe)
+$sunbirdChk.Location = New-Object System.Drawing.Point(16, 154)
+$sunbirdChk.AutoSize = $true
+$form.Controls.Add($sunbirdChk)
+
+$repoChk = New-Object System.Windows.Forms.CheckBox
+$repoChk.Text = "Register Sablinova/equicord-sunbird in Sunbird Repositories (in-app updates)"
+$repoChk.Checked = $true
+$repoChk.Location = New-Object System.Drawing.Point(16, 178)
+$repoChk.AutoSize = $true
+$form.Controls.Add($repoChk)
+
 $list = New-Object System.Windows.Forms.CheckedListBox
-$list.Location = New-Object System.Drawing.Point(16, 108)
-$list.Size = New-Object System.Drawing.Size(632, 355)
+$list.Location = New-Object System.Drawing.Point(16, 208)
+$list.Size = New-Object System.Drawing.Size(676, 336)
 $list.BackColor = $surface
 $list.ForeColor = $text
 $list.BorderStyle = "FixedSingle"
@@ -125,30 +319,19 @@ $form.Controls.Add($list)
 $statusLbl = New-Object System.Windows.Forms.Label
 $statusLbl.Text = "Loading plugin catalog from GitHub Releases..."
 $statusLbl.ForeColor = $muted
-$statusLbl.Location = New-Object System.Drawing.Point(16, 472)
-$statusLbl.Size = New-Object System.Drawing.Size(632, 22)
+$statusLbl.Location = New-Object System.Drawing.Point(16, 552)
+$statusLbl.Size = New-Object System.Drawing.Size(676, 22)
 $form.Controls.Add($statusLbl)
 
-function New-Btn([string]$label, [int]$x, [int]$y, [int]$w, [System.Drawing.Color]$color) {
-    $b = New-Object System.Windows.Forms.Button
-    $b.Text = $label
-    $b.Location = New-Object System.Drawing.Point($x, $y)
-    $b.Size = New-Object System.Drawing.Size($w, 32)
-    $b.FlatStyle = "Flat"
-    $b.FlatAppearance.BorderSize = 0
-    $b.BackColor = $color
-    $b.ForeColor = $text
-    return $b
-}
+$recBtn = New-Btn "Recommended (28)" 16 582 132 $surface
+$allBtn = New-Btn "All (30)" 154 582 76 $surface
+$noneBtn = New-Btn "Clear" 236 582 64 $surface
+$openBtn = New-Btn "Open Folder" 306 582 96 $surface
+$removeBtn = New-Btn "Remove" 408 582 78 $danger
+$launchBtn = New-Btn "Launch Sunbird" 492 582 104 $green
+$installBtn = New-Btn "Install All" 602 582 90 $blurple
 
-$recBtn = New-Btn "Select Recommended" 16 504 148 $surface
-$allBtn = New-Btn "Select All" 172 504 92 $surface
-$noneBtn = New-Btn "Clear" 272 504 72 $surface
-$openBtn = New-Btn "Open Folder" 352 504 102 $surface
-$removeBtn = New-Btn "Remove" 462 504 80 $danger
-$installBtn = New-Btn "Install Selected" 550 504 100 $blurple
-
-$form.Controls.AddRange(@($recBtn, $allBtn, $noneBtn, $openBtn, $removeBtn, $installBtn))
+$form.Controls.AddRange(@($recBtn, $allBtn, $noneBtn, $openBtn, $removeBtn, $launchBtn, $installBtn))
 
 $script:catalog = @()
 
@@ -185,6 +368,24 @@ $openBtn.Add_Click({
     Start-Process explorer.exe $dir
 })
 
+$launchBtn.Add_Click({
+    if (-not (Test-Path $SunbirdLauncherExe)) {
+        [System.Windows.Forms.MessageBox]::Show(
+            "Sunbird launcher is not installed yet. Check 'Install / update Sunbird launcher' and click Install All first.",
+            "Sunbird Not Found",
+            [System.Windows.Forms.MessageBoxButtons]::OK,
+            [System.Windows.Forms.MessageBoxIcon]::Warning
+        ) | Out-Null
+        return
+    }
+    $d = $phoenixBox.Text.Trim()
+    if ($d -and (Test-Path $d)) {
+        Start-Process -FilePath $SunbirdLauncherExe -ArgumentList @("--discord", $d)
+    } else {
+        Start-Process -FilePath $SunbirdLauncherExe
+    }
+})
+
 $removeBtn.Add_Click({
     $dir = $pathBox.Text.Trim()
     $removed = 0
@@ -202,24 +403,33 @@ $removeBtn.Add_Click({
 $installBtn.Add_Click({
     $dir = $pathBox.Text.Trim()
     $checked = @($list.CheckedIndices)
-    if ($checked.Count -eq 0) {
-        $statusLbl.Text = "Select at least one plugin first."
-        return
-    }
     $installBtn.Enabled = $false
-    $done = 0
     try {
+        if ($sunbirdChk.Checked) {
+            $statusLbl.Text = "Downloading latest Sunbird launcher..."
+            [System.Windows.Forms.Application]::DoEvents()
+            $null = Install-SunbirdLauncher -ChosenDiscordDir $phoenixBox.Text.Trim()
+        }
+
+        if ($repoChk.Checked) {
+            Add-EquicordSunbirdRepo
+        }
+
+        $done = 0
+        $installedNames = @()
         foreach ($idx in $checked) {
             $entry = $script:catalog[$idx]
             $statusLbl.Text = "Downloading and verifying $($entry.name).js ($($done + 1)/$($checked.Count))..."
             [System.Windows.Forms.Application]::DoEvents()
             Install-PluginEntry -Entry $entry -OutDir $dir
+            $installedNames += $entry.name
             $done++
         }
+        Update-PluginSources -InstalledNames $installedNames
         & $refreshList
-        $statusLbl.Text = "Installed $done plugin(s) to $dir. Restart or reload Sunbird plugins in Settings."
+        $statusLbl.Text = "Installed $done plugin(s). Click Launch Sunbird to start Discord Phoenix."
         [System.Windows.Forms.MessageBox]::Show(
-            "Installed $done plugin(s) into:`n$dir`n`nOpen Discord Phoenix -> Settings -> Sunbird to enable or configure them.",
+            "Setup complete!`n`nInstalled $done plugin(s) to:`n$dir`n`nClick 'Launch Sunbird' to open Discord Phoenix with Equicord plugins.",
             "Install Complete",
             [System.Windows.Forms.MessageBoxButtons]::OK,
             [System.Windows.Forms.MessageBoxIcon]::Information
@@ -241,7 +451,9 @@ $form.Add_Shown({
     try {
         $script:catalog = @(Get-PluginIndex)
         & $refreshList
-        $statusLbl.Text = "Loaded $($script:catalog.Count) plugins. Choose plugins and click Install Selected."
+        $phoenixStatus = if ($phoenixBox.Text) { "Phoenix found" } else { "Phoenix not found (click Get Phoenix)" }
+        $sunbirdStatus = if (Test-Path $SunbirdLauncherExe) { "Sunbird installed" } else { "Sunbird will be installed" }
+        $statusLbl.Text = "Loaded $($script:catalog.Count) plugins · $phoenixStatus · $sunbirdStatus"
     } catch {
         $statusLbl.Text = "Failed to fetch catalog: $($_.Exception.Message)"
     }
