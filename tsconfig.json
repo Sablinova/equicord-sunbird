@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@utils/*": ["src/shim/utils/*"],
+      "@api/*": ["src/shim/api/*"]
+    }
+  },
+  "include": ["types/**/*.d.ts", "src/**/*.ts"]
+}

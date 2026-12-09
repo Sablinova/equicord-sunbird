@@ -1,0 +1,15 @@
+{
+  "name": "equicord-sunbird",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Equicord-to-Sunbird compatibility shim and ported plugin suite for Discord Phoenix",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  }
+}
