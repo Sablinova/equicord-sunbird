@@ -13,6 +13,14 @@ function formatManifestBanner(manifest) {
     if (manifest.description) lines.push(`// @description ${manifest.description}`);
     if (manifest.version) lines.push(`// @version ${manifest.version}`);
     if (manifest.author) lines.push(`// @author ${manifest.author}`);
+    if (manifest.platform) {
+        const platforms = Array.isArray(manifest.platform) ? manifest.platform : [manifest.platform];
+        lines.push(`// @platform ${platforms.join(",")}`);
+    }
+    if (manifest.enabled === false) lines.push("// @enabled false");
+    if (manifest.warning) lines.push(`// @warning ${manifest.warning}`);
+    if (manifest.unlisted) lines.push("// @unlisted");
+    if (manifest.minSunbird) lines.push(`// @min-sunbird ${manifest.minSunbird}`);
     if (Array.isArray(manifest.permissions) && manifest.permissions.length > 0) {
         lines.push(`// @permissions ${manifest.permissions.join(" ")}`);
     }
@@ -20,8 +28,6 @@ function formatManifestBanner(manifest) {
 }
 
 async function readManifest(manifestPath) {
-    // Strip `satisfies Phoenix.Manifest` and `export default` via esbuild in-memory transform
-    // so Node can evaluate manifest.ts without a TypeScript loader.
     const result = await build({
         entryPoints: [manifestPath],
         bundle: false,
@@ -42,7 +48,8 @@ async function main() {
     const entries = fs
         .readdirSync(pluginsDir, { withFileTypes: true })
         .filter((d) => d.isDirectory())
-        .map((d) => d.name);
+        .map((d) => d.name)
+        .sort();
 
     for (const name of entries) {
         const pluginDir = path.join(pluginsDir, name);
@@ -62,13 +69,14 @@ async function main() {
             outfile: path.join(distDir, `${name}.js`),
             bundle: true,
             format: "iife",
-            target: "es2020",
+            target: "es2023",
             platform: "neutral",
             mainFields: ["module", "main"],
             banner: banner ? { js: banner } : undefined,
             alias: {
                 "@utils": path.join(rootDir, "src", "shim", "utils"),
                 "@api": path.join(rootDir, "src", "shim", "api"),
+                "@webpack/common": path.join(rootDir, "src", "shim", "webpack", "common.ts"),
             },
         });
 

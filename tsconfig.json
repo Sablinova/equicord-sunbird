@@ -9,7 +9,8 @@
     "baseUrl": ".",
     "paths": {
       "@utils/*": ["src/shim/utils/*"],
-      "@api/*": ["src/shim/api/*"]
+      "@api/*": ["src/shim/api/*"],
+      "@webpack/common": ["src/shim/webpack/common.ts"]
     }
   },
   "include": ["types/**/*.d.ts", "src/**/*.ts"]

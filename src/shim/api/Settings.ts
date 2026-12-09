@@ -2,9 +2,6 @@ import { Logger } from "../utils/Logger";
 
 const log = new Logger("Shim:Settings");
 
-/**
- * Subset of Equicord/Vencord `OptionType` values that can map to `phoenix.settings.define`.
- */
 export const enum OptionType {
     STRING = 0,
     NUMBER = 1,
@@ -28,8 +25,13 @@ export interface PluginSettingOption {
     default?: unknown;
     options?: SelectOption[];
     placeholder?: string;
+    multiline?: boolean;
     hidden?: boolean;
     restartNeeded?: boolean;
+    markers?: number[];
+    stickToMarkers?: boolean;
+    onChange?: (value: unknown) => void;
+    isValid?: (value: unknown) => boolean | string;
 }
 
 export type SettingsDefinition = Record<string, PluginSettingOption>;
@@ -50,6 +52,17 @@ export type SettingsStore<T extends SettingsDefinition> = {
 export interface DefinedSettings<T extends SettingsDefinition> {
     readonly def: T;
     readonly store: SettingsStore<T>;
+    readonly plain: SettingsStore<T>;
+}
+
+const pluginSettingsRegistry: Record<string, Record<string, unknown>> = {};
+
+export const Settings = {
+    plugins: pluginSettingsRegistry,
+};
+
+export function registerPluginSettings(name: string, store: Record<string, unknown>): void {
+    pluginSettingsRegistry[name] = store;
 }
 
 function toPhoenixSchema(
@@ -68,6 +81,7 @@ function toPhoenixSchema(
                     title: key,
                     description: opt.description,
                     default: Boolean(opt.default ?? false),
+                    onChange: opt.onChange as ((value: boolean) => void) | undefined,
                 };
                 break;
             case OptionType.STRING:
@@ -76,6 +90,8 @@ function toPhoenixSchema(
                     title: key,
                     description: opt.description,
                     default: String(opt.default ?? ""),
+                    multiline: opt.multiline,
+                    onChange: opt.onChange as ((value: string) => void) | undefined,
                 };
                 break;
             case OptionType.NUMBER:
@@ -85,6 +101,7 @@ function toPhoenixSchema(
                     title: key,
                     description: opt.description,
                     default: Number(opt.default ?? 0),
+                    onChange: opt.onChange as ((value: number) => void) | undefined,
                 };
                 break;
             case OptionType.SELECT: {
@@ -100,6 +117,7 @@ function toPhoenixSchema(
                         description: opt.description,
                         options,
                         default: String(opt.default ?? defaultOption?.value ?? options[0].value),
+                        onChange: opt.onChange as ((value: string) => void) | undefined,
                     };
                 } else {
                     schema[key] = {
@@ -122,7 +140,8 @@ function toPhoenixSchema(
 
 /**
  * Maps an Equicord `definePluginSettings(...)` definition onto `phoenix.settings.define`
- * with fallback persistence in `phoenix.storage` for non-UI options like `CUSTOM`.
+ * with override persistence in `phoenix.storage` (so programmatic writes like
+ * `settings.store.flag = !settings.store.flag` persist cleanly across reads).
  */
 export function definePluginSettings<T extends SettingsDefinition>(def: T): DefinedSettings<T> {
     const { schema, unsupportedKeys } = toPhoenixSchema(def);
@@ -135,21 +154,31 @@ export function definePluginSettings<T extends SettingsDefinition>(def: T): Defi
     }
 
     const storagePrefix = "__eq_setting__:";
+    const overrides: Record<string, unknown> = {};
 
     const store = new Proxy({} as SettingsStore<T>, {
         get(_target, prop: string) {
+            if (prop in overrides) return overrides[prop];
+            const stored = phoenix.storage.get(`${storagePrefix}${prop}`);
+            if (stored !== undefined) return stored;
             if (prop in nativeSettings) {
                 return (nativeSettings as Record<string, unknown>)[prop];
             }
-            const stored = phoenix.storage.get(`${storagePrefix}${prop}`);
-            if (stored !== undefined) return stored;
             return def[prop]?.default;
         },
         set(_target, prop: string, value: unknown) {
+            overrides[prop] = value;
             phoenix.storage.set(`${storagePrefix}${prop}`, value);
+            if (def[prop]?.type === OptionType.SELECT && prop in nativeSettings) {
+                try {
+                    (nativeSettings as Record<string, unknown>)[prop] = String(value);
+                } catch {
+                    // Some native settings are read-only getters in Sunbird.
+                }
+            }
             return true;
         },
     });
 
-    return { def, store };
+    return { def, store, plain: store };
 }

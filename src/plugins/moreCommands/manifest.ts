@@ -1,6 +1,6 @@
 export default {
-    description: "Port of Equicord/Vencord MoreCommands: adds /shrug, /tableflip, /unflip, /lenny, and /mock",
-    version: "0.1.0",
+    description: "Port of Equicord MoreCommands: adds 30+ fun/utility slash commands and optional uwuEveryMessage mode",
+    version: "0.2.0",
     author: "equicord-sunbird",
-    permissions: [],
+    permissions: ["messages", "discord", "http"],
 } satisfies Phoenix.Manifest;

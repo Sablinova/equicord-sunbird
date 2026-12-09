@@ -24,16 +24,29 @@ export const enum ApplicationCommandOptionType {
     ATTACHMENT = 11,
 }
 
+export interface CommandOptionChoice {
+    name: string;
+    value: string | number;
+    label?: string;
+}
+
 export interface CommandOption {
     name: string;
     description: string;
     type: ApplicationCommandOptionType;
     required?: boolean;
+    choices?: CommandOptionChoice[];
 }
 
 export interface CommandArgument {
     name: string;
-    value: string;
+    value: string | number | boolean;
+}
+
+export interface EquicordCommandContext {
+    channel: { id: string };
+    guild?: { id: string };
+    sendLocalMessage?: (content: string) => void;
 }
 
 export interface EquicordCommand {
@@ -43,8 +56,46 @@ export interface EquicordCommand {
     options?: CommandOption[];
     execute(
         args: CommandArgument[],
-        ctx: { channelId?: string | null; sendLocalMessage?: (content: string) => void }
+        ctx: EquicordCommandContext
     ): { content?: string } | void | Promise<{ content?: string } | void>;
+}
+
+export const OptionalMessageOption: CommandOption = {
+    name: "message",
+    description: "Optional message text",
+    type: ApplicationCommandOptionType.STRING,
+    required: false,
+};
+
+export const RequiredMessageOption: CommandOption = {
+    name: "message",
+    description: "Message text",
+    type: ApplicationCommandOptionType.STRING,
+    required: true,
+};
+
+let activeReplyFn: ((text: string) => void) | null = null;
+
+/**
+ * Sends a local-only message (equivalent to Vencord/Equicord `sendBotMessage`).
+ * Uses `phoenix.messages.addLocal` when `"messages"` permission is present, falling back
+ * to the active command `ctx.reply` callback when executing inside a slash command.
+ */
+export function sendBotMessage(channelId: string, msg: { content?: string }): void {
+    const content = msg.content ?? "";
+    if (!content) return;
+
+    if (typeof phoenix.messages !== "undefined" && channelId) {
+        phoenix.messages.addLocal(channelId, content);
+        return;
+    }
+
+    if (activeReplyFn) {
+        activeReplyFn(content);
+        return;
+    }
+
+    phoenix.ui.toast(content);
 }
 
 function mapOptionType(type: ApplicationCommandOptionType): Phoenix.CommandOption["type"] {
@@ -75,63 +126,90 @@ export function findOption<T = string>(
     fallback?: T
 ): T {
     const hit = args.find((a) => a.name === name);
-    return (hit ? (hit.value as unknown as T) : fallback) as T;
+    return (hit !== undefined ? (hit.value as unknown as T) : fallback) as T;
 }
 
 /**
  * Registers an Equicord command definition onto `phoenix.commands.register`.
- * Uses `ctx.options` when provided by Desktop Phoenix, falling back to mapping raw `args`
- * onto the first declared option.
+ * Normalizes command and option names to match Sunbird's `arguments::validate` rules.
  */
 export function registerEquicordCommand(cmd: EquicordCommand): Phoenix.Remover {
-    const phoenixOptions: Phoenix.CommandOption[] | undefined = cmd.options?.map((opt) => ({
-        name: opt.name.toLowerCase().slice(0, 32),
-        description: opt.description,
-        type: mapOptionType(opt.type),
-        required: opt.required,
-    }));
+    const normalizedName = cmd.name.trim().toLowerCase().replace(/\s+/g, "-");
+    const mappedOptions: Phoenix.CommandOption[] | undefined = cmd.options
+        ?.map((opt) => ({
+            name: opt.name.trim().toLowerCase().replace(/\s+/g, "-").slice(0, 32),
+            description: (opt.description || opt.name).trim().slice(0, 100),
+            type: mapOptionType(opt.type),
+            required: Boolean(opt.required),
+        }))
+        .sort((a, b) => Number(b.required) - Number(a.required));
 
-    const primaryOptionName = phoenixOptions?.[0]?.name ?? "input";
+    const primaryOptionName = mappedOptions?.[0]?.name ?? "input";
 
     return phoenix.commands.register({
-        name: cmd.name,
-        description: cmd.description,
-        options: phoenixOptions,
+        name: normalizedName,
+        description: cmd.description.trim().slice(0, 100),
+        options: mappedOptions && mappedOptions.length > 0 ? mappedOptions : undefined,
         execute(rawArgs, ctx) {
             let parsedArgs: CommandArgument[];
             if (ctx.options && Object.keys(ctx.options).length > 0) {
                 parsedArgs = Object.entries(ctx.options).map(([name, value]) => ({
                     name,
-                    value: String(value),
+                    value,
                 }));
             } else {
                 parsedArgs = rawArgs ? [{ name: primaryOptionName, value: rawArgs }] : [];
             }
 
-            const shimCtx = {
-                channelId: ctx.channelId,
+            const shimCtx: EquicordCommandContext = {
+                channel: { id: ctx.channelId ?? "" },
                 sendLocalMessage(content: string) {
                     ctx.reply(content);
                 },
             };
 
-            const result = cmd.execute(parsedArgs, shimCtx);
-            if (result && typeof (result as Promise<unknown>).then === "function") {
-                return (result as Promise<{ content?: string } | void>).then((resolved) => {
-                    if (resolved?.content) {
-                        ctx.reply(resolved.content);
-                    }
-                });
-            }
+            const prevReply = activeReplyFn;
+            activeReplyFn = (text: string) => ctx.reply(text);
 
-            const syncResult = result as { content?: string } | void;
-            if (syncResult?.content) {
-                return syncResult.content;
+            try {
+                const result = cmd.execute(parsedArgs, shimCtx);
+                if (result && typeof (result as Promise<unknown>).then === "function") {
+                    (result as Promise<{ content?: string } | void>)
+                        .then((resolved) => {
+                            if (resolved?.content) {
+                                if (
+                                    cmd.inputType !== ApplicationCommandInputType.BOT &&
+                                    ctx.channelId &&
+                                    typeof phoenix.discord?.post === "function"
+                                ) {
+                                    void phoenix.discord.post(`/channels/${ctx.channelId}/messages`, {
+                                        content: resolved.content,
+                                    });
+                                } else {
+                                    ctx.reply(resolved.content);
+                                }
+                            }
+                        })
+                        .catch((err) => {
+                            log.error(`Async command /${normalizedName} failed:`, err);
+                            ctx.reply(`Command failed: ${String(err)}`);
+                        })
+                        .finally(() => {
+                            activeReplyFn = prevReply;
+                        });
+                    return;
+                }
+
+                const syncResult = result as { content?: string } | void;
+                activeReplyFn = prevReply;
+                if (syncResult?.content) {
+                    return syncResult.content;
+                }
+            } catch (err) {
+                activeReplyFn = prevReply;
+                log.error(`Command /${normalizedName} failed:`, err);
+                ctx.reply(`Command failed: ${String(err)}`);
             }
         },
     });
-}
-
-export function warnUnsupportedCommandFeature(name: string, detail: string): void {
-    log.warn(`Command "${name}" uses unsupported feature: ${detail}`);
 }

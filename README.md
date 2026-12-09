@@ -1,6 +1,6 @@
 # Equicord → Sunbird (Discord Phoenix) Compatibility Shim
 
-A compatibility shim and starter plugin set for porting [Equicord](https://github.com/Equicord/Equicord) / Vencord plugins to **Discord Phoenix** via [Sunbird](https://github.com/sunbird-tools/sunbird).
+A compatibility shim and ported plugin suite for running [Equicord](https://github.com/Equicord/Equicord) / Vencord plugins on **Discord Phoenix** via [Sunbird](https://github.com/sunbird-tools/sunbird).
 
 ## Why a direct 1:1 port isn't possible
 
@@ -9,30 +9,63 @@ A compatibility shim and starter plugin set for porting [Equicord](https://githu
 - **Equicord (`Equicord/Equicord`)** is built around Chromium/Electron: Webpack module scanning (`@webpack`), React component patching (`patches`), Flux store interception, and CSS/DOM injection.
 - **Sunbird (`sunbird-tools/sunbird`)** injects into Discord Phoenix, embeds **QuickJS**, and exposes a sandboxed `phoenix` TypeScript API (`crates/runtime/phoenix.d.ts`).
 
-This repository provides a shim (`src/shim/`) over `phoenix.*` and ports Equicord plugins that rely on message interception, slash commands, settings, storage, gateway events, or Discord REST calls.
+This repository provides a compatibility shim (`src/shim/`) over `phoenix.*`, **30 ported Equicord plugins** (`src/plugins/`), and an automated audit of all 376 upstream Equicord plugins in [AUDIT.md](AUDIT.md).
 
 ## API Compatibility Matrix
 
 | Equicord / Vencord API | Sunbird (`phoenix.*`) Mapping | Status |
 |---|---|---|
-| `@utils/types` (`definePlugin`) | Runs `start()`, registers `commands`, hooks `stop()` to `phoenix.onUnload`, warns on `patches`/`flux` | Supported (without `patches`) |
-| `@api/Settings` (`definePluginSettings`) | `phoenix.settings.define` + `phoenix.storage` fallback | Supported (`BOOLEAN`, `STRING`, `NUMBER`, `SLIDER`, `SELECT`) |
+| `@utils/types` (`definePlugin`, `makeRange`) | Runs `start()`, registers `commands`, hooks `onBeforeMessageSend` / `onBeforeMessageEdit` / `flux`, cleans up in `phoenix.onUnload` | Supported (skips `patches`) |
+| `@api/Settings` (`definePluginSettings`, `Settings`) | `phoenix.settings.define` + `phoenix.storage` override cache | Supported (`BOOLEAN`, `STRING`, `NUMBER`, `SLIDER`, `SELECT`) |
 | `@api/DataStore` | `phoenix.storage` (`get`, `set`, `delete`, `keys`) | Supported |
-| `@api/Commands` | `phoenix.commands.register` | Supported (maps `ctx.options` or raw `args`) |
-| `@api/MessageEvents` (pre-send) | `phoenix.messages.onSend` | Supported (sync listeners only) |
+| `@api/Commands` (`sendBotMessage`, `findOption`) | `phoenix.commands.register` + `phoenix.messages.addLocal` / `phoenix.discord.post` | Supported |
+| `@api/MessageEvents` (pre-send & pre-edit) | `phoenix.messages.onSend` & `phoenix.discord.onRequest` (`PATCH`) | Supported (sync pre-send; `discord` perm for pre-edit) |
+| `@api/Notifications` | `phoenix.ui.notify` | Supported |
+| `@utils/clipboard`, `@utils/discord`, `@utils/misc` | `phoenix.ui.copy`, `phoenix.ui.toast`, `phoenix.discord.post`, `phoenix.sleep`, pure-JS UTF-8 Base64 | Supported |
+| `@webpack/common` (`RestAPI`, `StoreReaders`) | `phoenix.discord` & `phoenix.stores.sql` (`cache.sqlite` JSON tables) | Supported |
 | `@utils/Logger` | `phoenix.log` | Supported |
 | Themes / CSS variables | `phoenix.themes` (`.theme.css` / `.theme.json` tokens) | Supported on Desktop Phoenix |
-| Gateway events (`flux`) | `phoenix.on(phoenix.gateway.*)` / `phoenix.hook(...)` | Manual rewrite per plugin |
-| Discord REST / session | `phoenix.discord` (`get`, `post`, `put`, `patch`, `delete`, `me`) | Manual rewrite per plugin |
-| Local cache queries | `phoenix.stores.sql(...)` | Manual rewrite per plugin |
-| `@webpack`, `patches`, React/JSX, arbitrary DOM/CSS | None in QuickJS | **Not portable in JS** — requires Rust/GPUI hooks in Sunbird `crates/runtime` |
+| `@webpack`, `patches`, React/JSX, DOM/CSS, Canvas, WebAudio | None in QuickJS | **Not portable in JS** — requires Rust/GPUI hooks in Sunbird `crates/runtime` or `phoenix.native` |
 
-## Ported Starter Plugins (`src/plugins/`)
+## Ported Plugins (`src/plugins/` — 30 plugins)
 
-1. **`clearURLs`** (`@permissions messages`) — strips tracking query parameters (`utm_*`, `fbclid`, `gclid`, `igshid`, `si`, etc.) before sending.
-2. **`textReplace`** (`@permissions messages`) — applies JSON-configured find/replace or regex rules before sending.
-3. **`greentext`** (`@permissions messages`) — wraps `>` lines in green ```` ```ansi ```` blocks before sending.
-4. **`moreCommands`** — registers `/shrug`, `/tableflip`, `/unflip`, `/lenny`, and `/mock`.
+> Note: Upstream Sunbird already ships built-in plugins such as `clear-urls` and `text-replace` (see [AUDIT.md](AUDIT.md)); avoid enabling duplicate pairs at the same time.
+
+### Message Modifiers & Chat Formatting
+- **`atSomeone`** — replaces `@someone` with a random cached guild member or DM user mention (`messages`, `gateway`, `discord`)
+- **`clearURLs`** — strips tracking query parameters from outgoing links (`messages`)
+- **`greentext`** — wraps `>` lines in green ```` ```ansi ```` codeblocks (`messages`)
+- **`ingtoninator`** — suffixes `ington` to a random word with a composer toggle button (`messages`)
+- **`normalizeMessageLinks`** — strips `canary.` / `ptb.` from Discord message links on send/edit and adds a `"Copy Normalized Link"` message action (`messages`, `discord`)
+- **`polishWording`** — fixes contractions, capitalization, and punctuation while preserving codeblocks (`messages`)
+- **`sedEnhanced`** — edits or deletes your last message via `s/find/replace/flags` (`messages`, `discord`, `gateway`)
+- **`signature`** — appends configurable footer text with `/signature` command and composer toggle (`messages`)
+- **`splitLargeMessages`** — splits oversized messages into chunks honoring rate limits/slowmode (`messages`, `discord`, `gateway`)
+- **`talkInReverse`** — reverses outgoing messages with a composer toggle button (`messages`)
+- **`textReplace`** — applies JSON find/replace or regex rules to outgoing messages (`messages`)
+- **`unindent`** — trims shared leading indentation from fenced codeblocks on send and edit (`messages`, `discord`)
+- **`writeUpperCase`** — capitalizes the first letter of each sentence while skipping blocked prefixes (`messages`)
+
+### Slash Commands & Automation
+- **`friendInvites`** — `/create-friend-invite`, `/view-friend-invites`, `/revoke-friend-invites` (`discord`, `messages`)
+- **`googleThat`** — `/googlethat` search link command with 10 search engines and custom URL support
+- **`moreCommands`** — `/choose`, `/rolldice`, `/flipcoin`, `/ask`, `/randomnumber`, `/wordcount`, `/countdown`, `/ping`, `/echo`, `/mock`, `/slap`, `/freaky`, `/morse`, `/uwuify`, `/randomanimal`, `/nekos`, 27 kaomoji commands, plus `uwuEveryMessage` (`messages`, `discord`, `http`)
+- **`scheduledMessages`** — `/schedule`, `/scheduled-list`, `/scheduled-cancel` using persisted jobs and `phoenix.sleep` (`messages`, `discord`)
+
+### Context Menus, Message Actions, Accessories & Notifications
+- **`baseDecoder`** — `"Decode Base64"` message action with a QuickJS-safe UTF-8 Base64 decoder and native sheet viewer
+- **`bypassStatus`** — right-click user/channel/guild `"Toggle Status Bypass"` and notifications while in DND (`gateway`, `discord`, `hooks`)
+- **`copyProfileColors`** — `"Copy Profile Colors"` user menu action fetching profile gradient hex colors (`discord`)
+- **`copyUserMention`** — `"Copy User Mention"` (`<@id>`) user menu action
+- **`copyUserURLs`** — `"Copy User URL"` user menu action
+- **`messageNotifier`** — notifications when specific user IDs send a message (`gateway`)
+- **`pingNotifications`** — customizable mention and DM notifications (`gateway`, `discord`)
+- **`repeatMessages`** — `"Repeat Message"` and `"Repeat and Reply"` message actions (`discord`)
+- **`replyPingControl`** — hooks `messageCreate` to whitelist or blacklist reply pings (`gateway`, `discord`)
+- **`stickerBlocker`** — `"Toggle Block Sticker"` action and gateway sticker filtering (`gateway`)
+- **`toneIndicators`** — renders tone indicator meanings (`/j`, `/srs`, `/gen`, etc.) below messages
+- **`unitConverter`** — converts metric/imperial units in messages via accessory and `"Convert Units"` sheet action
+- **`voiceChatUtils`** — `"Voice Tools"` channel menu submenu (`Copy Voice Mentions`, `Mute All`, `Unmute All`, `Deafen All`, `Undeafen All`, `Disconnect All`) (`gateway`, `discord`)
 
 ## Setup & Build
 
@@ -49,7 +82,7 @@ npm run typecheck
 npm run build
 ```
 
-Built single-file plugin bundles are written to `dist/*.js`. Copy them into your Sunbird plugins directory (on Windows: `%LOCALAPPDATA%\DiscordPhoenix\sunbird\plugins`).
+Built single-file plugin bundles are written to `dist/*.js`. Install them into Sunbird via **Settings → Sunbird** or copy them into your Sunbird plugins folder (on Windows: `%LOCALAPPDATA%\DiscordPhoenix\sunbird\plugins`).
 
 ### Windows Helper Script
 
