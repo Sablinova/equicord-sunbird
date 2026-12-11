@@ -103,24 +103,79 @@ function Invoke-EquicordSunbirdInstaller {
         return "sunbird-windows-x86_64.exe"
     }
 
+    function Test-PhoenixAppDir([string]$Dir) {
+        if (-not $Dir -or -not (Test-Path $Dir -PathType Container)) { return $false }
+        $hasMarker = (Test-Path (Join-Path $Dir "discord_media.exe") -PathType Leaf) -or (Test-Path (Join-Path $Dir "discord-packaging.json") -PathType Leaf)
+        if (-not $hasMarker) { return $false }
+        if (Test-Path (Join-Path $Dir "Update.exe")) { return $false }
+        return $true
+    }
+
+    function Get-PhoenixBuildVersionKey([string]$Name) {
+        if ($Name -notmatch '^phoenix-(\d+(?:\.\d+)*)$') { return $null }
+        $parts = $Matches[1].Split('.')
+        $padded = foreach ($p in $parts) { $p.PadLeft(10, '0') }
+        return ($padded -join '.')
+    }
+
+    function Get-ChannelNewestPhoenixBuild([string]$ChannelDir) {
+        if (-not $ChannelDir -or -not (Test-Path $ChannelDir -PathType Container)) { return $null }
+        $bestDir = $null
+        $bestKey = $null
+        foreach ($sub in (Get-ChildItem -Path $ChannelDir -Directory -ErrorAction SilentlyContinue)) {
+            $key = Get-PhoenixBuildVersionKey $sub.Name
+            if (-not $key) { continue }
+            if (-not (Test-PhoenixAppDir $sub.FullName)) { continue }
+            if (-not $bestKey -or ([string]::CompareOrdinal($key, $bestKey) -gt 0)) {
+                $bestKey = $key
+                $bestDir = $sub.FullName
+            }
+        }
+        return $bestDir
+    }
+
+    function Resolve-PhoenixAppDir([string]$Dir) {
+        if (-not $Dir) { return "" }
+        $trimmed = $Dir.Trim().TrimEnd('\', '/')
+        if (-not (Test-Path $trimmed -PathType Container)) { return $trimmed }
+        $appSub = Join-Path $trimmed "app"
+        if (Test-PhoenixAppDir $appSub) { return $appSub }
+        if (Test-PhoenixAppDir $trimmed) { return $trimmed }
+        $channelBuild = Get-ChannelNewestPhoenixBuild $trimmed
+        if ($channelBuild) { return $channelBuild }
+        return $trimmed
+    }
+
+    function Get-ChannelSunbirdHome([string]$PhoenixAppDir) {
+        if (-not $PhoenixAppDir) { return $null }
+        $leaf = Split-Path -Leaf $PhoenixAppDir
+        if (-not (Get-PhoenixBuildVersionKey $leaf)) { return $null }
+        $parent = Split-Path -Parent $PhoenixAppDir
+        if (-not $parent) { return $null }
+        if (-not (Test-Path (Join-Path $parent "Update.exe") -PathType Leaf)) { return $null }
+        return (Join-Path $parent "phoenix\sunbird")
+    }
+
     function Find-DiscordPhoenixInstalls {
         $found = New-Object System.Collections.Generic.List[string]
-        $candidates = New-Object System.Collections.Generic.List[string]
-        $candidates.Add((Join-Path $env:LOCALAPPDATA "DiscordPhoenix\app"))
+
+        $standaloneDefault = Join-Path $env:LOCALAPPDATA "DiscordPhoenix\app"
+        if (Test-PhoenixAppDir $standaloneDefault) {
+            $found.Add($standaloneDefault)
+        }
 
         foreach ($root in @($env:LOCALAPPDATA, (Join-Path $env:LOCALAPPDATA "Programs"))) {
             if (-not (Test-Path $root)) { continue }
             foreach ($d in (Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue)) {
-                $candidates.Add((Join-Path $d.FullName "app"))
-                $candidates.Add($d.FullName)
-            }
-        }
-
-        foreach ($dir in $candidates) {
-            if (-not (Test-Path $dir)) { continue }
-            $isPhoenix = ((Test-Path (Join-Path $dir "discord_media.exe")) -or (Test-Path (Join-Path $dir "discord-packaging.json"))) -and (-not (Test-Path (Join-Path $dir "Update.exe")))
-            if ($isPhoenix -and -not $found.Contains($dir)) {
-                $found.Add($dir)
+                foreach ($cand in @((Join-Path $d.FullName "app"), $d.FullName)) {
+                    if ((Test-PhoenixAppDir $cand) -and (-not $found.Contains($cand))) {
+                        $found.Add($cand)
+                    }
+                }
+                $channelBuild = Get-ChannelNewestPhoenixBuild $d.FullName
+                if ($channelBuild -and (-not $found.Contains($channelBuild))) {
+                    $found.Add($channelBuild)
+                }
             }
         }
         return $found
@@ -189,10 +244,11 @@ function Invoke-EquicordSunbirdInstaller {
         Copy-Item -Force $tempExe $SunbirdLauncherExe
         Remove-Item -Force $tempExe -ErrorAction SilentlyContinue
 
-        if ($ChosenDiscordDir -and (Test-Path $ChosenDiscordDir)) {
+        $resolvedChosen = Resolve-PhoenixAppDir $ChosenDiscordDir
+        if ($resolvedChosen -and (Test-Path $resolvedChosen)) {
             [System.IO.File]::WriteAllText(
                 (Join-Path $SunbirdLauncherDir "discord.txt"),
-                $ChosenDiscordDir,
+                $resolvedChosen,
                 [System.Text.UTF8Encoding]::new($false)
             )
         }
@@ -228,8 +284,12 @@ function Invoke-EquicordSunbirdInstaller {
     }
 
     if ($InstallSunbird -or $InstallRecommended -or $InstallAll -or $RegisterRepo) {
-        $phoenixInstalls = Find-DiscordPhoenixInstalls
-        $selectedDiscord = if ($DiscordDir) { $DiscordDir } elseif ($phoenixInstalls.Count -gt 0) { $phoenixInstalls[0] } else { "" }
+        $phoenixInstalls = @(Find-DiscordPhoenixInstalls)
+        $selectedDiscord = if ($DiscordDir) { Resolve-PhoenixAppDir $DiscordDir } elseif ($phoenixInstalls.Count -gt 0) { $phoenixInstalls[0] } else { "" }
+        $channelHome = Get-ChannelSunbirdHome $selectedDiscord
+        if (-not $PSBoundParameters.ContainsKey("TargetDir") -and $channelHome -and (Test-Path $channelHome)) {
+            $TargetDir = Join-Path $channelHome "plugins"
+        }
 
         if ($InstallSunbird) {
             if (-not $selectedDiscord) {
@@ -237,6 +297,9 @@ function Invoke-EquicordSunbirdInstaller {
             }
             $exe = Install-SunbirdLauncher -ChosenDiscordDir $selectedDiscord
             Write-Host "Installed Sunbird launcher to $exe"
+            if ($selectedDiscord) {
+                Write-Host "Configured Discord Phoenix path: $selectedDiscord"
+            }
         }
 
         $resolvedHome = Split-Path -Parent ($TargetDir.TrimEnd('\', '/'))
@@ -245,6 +308,10 @@ function Invoke-EquicordSunbirdInstaller {
         if ($RegisterRepo -or $InstallRecommended -or $InstallAll) {
             Add-EquicordSunbirdRepo -HomeDir $resolvedHome
             Write-Host "Registered Sablinova/equicord-sunbird in $(Join-Path $resolvedHome 'repos.json')"
+            if ($channelHome -and ($channelHome -ne $resolvedHome)) {
+                Add-EquicordSunbirdRepo -HomeDir $channelHome
+                Write-Host "Registered Sablinova/equicord-sunbird in $(Join-Path $channelHome 'repos.json')"
+            }
         }
 
         if ($InstallRecommended -or $InstallAll) {
@@ -323,8 +390,13 @@ function Invoke-EquicordSunbirdInstaller {
     $form.Controls.Add($phoenixLbl)
 
     $phoenixBox = New-Object System.Windows.Forms.TextBox
-    $detectedInstalls = Find-DiscordPhoenixInstalls
-    $phoenixBox.Text = if ($DiscordDir) { $DiscordDir } elseif ($detectedInstalls.Count -gt 0) { $detectedInstalls[0] } else { "" }
+    $detectedInstalls = @(Find-DiscordPhoenixInstalls)
+    $initialPhoenix = if ($DiscordDir) { Resolve-PhoenixAppDir $DiscordDir } elseif ($detectedInstalls.Count -gt 0) { $detectedInstalls[0] } else { "" }
+    $phoenixBox.Text = $initialPhoenix
+    $initialChannelHome = Get-ChannelSunbirdHome $initialPhoenix
+    if (-not $PSBoundParameters.ContainsKey("TargetDir") -and $initialChannelHome -and (Test-Path $initialChannelHome)) {
+        $TargetDir = Join-Path $initialChannelHome "plugins"
+    }
     $phoenixBox.Location = New-Object System.Drawing.Point(16, 66)
     $phoenixBox.Size = New-Object System.Drawing.Size(486, 26)
     $phoenixBox.BackColor = $surface
@@ -337,7 +409,9 @@ function Invoke-EquicordSunbirdInstaller {
     $browsePhoenixBtn.Add_Click({
         $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
         if ($phoenixBox.Text) { $dlg.SelectedPath = $phoenixBox.Text }
-        if ($dlg.ShowDialog() -eq "OK") { $phoenixBox.Text = $dlg.SelectedPath }
+        if ($dlg.ShowDialog() -eq "OK") {
+            $phoenixBox.Text = Resolve-PhoenixAppDir $dlg.SelectedPath
+        }
     })
     $form.Controls.Add($browsePhoenixBtn)
 
@@ -461,7 +535,7 @@ function Invoke-EquicordSunbirdInstaller {
             ) | Out-Null
             return
         }
-        $d = $phoenixBox.Text.Trim()
+        $d = Resolve-PhoenixAppDir $phoenixBox.Text.Trim()
         if ($d -and (Test-Path $d)) {
             Start-Process -FilePath $SunbirdLauncherExe -ArgumentList @("--discord", $d)
         } else {
@@ -490,14 +564,27 @@ function Invoke-EquicordSunbirdInstaller {
         $checked = @($list.CheckedIndices)
         $installBtn.Enabled = $false
         try {
+            $resolvedDiscord = Resolve-PhoenixAppDir $phoenixBox.Text.Trim()
+            if ($resolvedDiscord) { $phoenixBox.Text = $resolvedDiscord }
+
             if ($sunbirdChk.Checked) {
                 $statusLbl.Text = "Downloading latest Sunbird launcher..."
                 [System.Windows.Forms.Application]::DoEvents()
-                $null = Install-SunbirdLauncher -ChosenDiscordDir $phoenixBox.Text.Trim()
+                $null = Install-SunbirdLauncher -ChosenDiscordDir $resolvedDiscord
+            } elseif ($resolvedDiscord -and (Test-Path $resolvedDiscord) -and (Test-Path $SunbirdLauncherDir)) {
+                [System.IO.File]::WriteAllText(
+                    (Join-Path $SunbirdLauncherDir "discord.txt"),
+                    $resolvedDiscord,
+                    [System.Text.UTF8Encoding]::new($false)
+                )
             }
 
             if ($repoChk.Checked) {
                 Add-EquicordSunbirdRepo -HomeDir $targetHome
+                $guiChannelHome = Get-ChannelSunbirdHome $resolvedDiscord
+                if ($guiChannelHome -and ($guiChannelHome -ne $targetHome)) {
+                    Add-EquicordSunbirdRepo -HomeDir $guiChannelHome
+                }
             }
 
             $done = 0

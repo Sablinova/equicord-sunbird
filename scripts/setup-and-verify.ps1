@@ -38,8 +38,17 @@ npm run typecheck
 npm run build
 
 if ($InstallToSunbird) {
-    $targetDir = Join-Path $env:LOCALAPPDATA "DiscordPhoenix\sunbird\plugins"
-    New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-    Copy-Item -Force (Join-Path $Root "dist\*.js") $targetDir
-    Write-Host "Copied built plugins to $targetDir"
+    $targets = New-Object System.Collections.Generic.List[string]
+    $targets.Add((Join-Path $env:LOCALAPPDATA "DiscordPhoenix\sunbird\plugins"))
+    foreach ($channel in @("Discord", "DiscordPTB", "DiscordCanary")) {
+        $channelHome = Join-Path $env:LOCALAPPDATA "$channel\phoenix\sunbird"
+        if (Test-Path $channelHome) {
+            $targets.Add((Join-Path $channelHome "plugins"))
+        }
+    }
+    foreach ($targetDir in $targets) {
+        New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+        Copy-Item -Force (Join-Path $Root "dist\*.js") $targetDir
+        Write-Host "Copied built plugins to $targetDir"
+    }
 }
