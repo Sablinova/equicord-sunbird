@@ -872,18 +872,46 @@ test("equicordQuestify mounts buttons, filters responses, opens GPUI dashboard, 
     const questTextSection = lastPage.sections.find((s) => s.title && s.title.startsWith("Quests (Page"));
     assert.ok(questTextSection.text.includes("Watch Trailer"));
 
+    // Simulate the user closing the modal via X/Esc/native Close (activePageHandle stays set in plugin)
+    const pagesAfterDashboard = eq.openPages.length;
+
+    // Background /quests/@me response must NOT pop the modal back open
+    await eq.triggerResponse("GET", "/quests/@me", 200, questsPayload);
+    assert.equal(eq.openPages.length, pagesAfterDashboard);
+
+    // Auto-completing via command (progress ticks + completion) must NOT pop the modal back open
     await eq.runCommand("quest-complete", "q-video", { quest_id: "q-video" }, "c1");
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(videoDone, true);
+    assert.equal(eq.openPages.length, pagesAfterDashboard);
     assert.ok(eq.discordCalls.some((c) => c.path === "/quests/q-video/enroll" && c.body.location === 11));
     assert.ok(eq.discordCalls.some((c) => c.path === "/quests/q-video/video-progress"));
 
     await eq.runCommand("quest-complete", "q-play", { quest_id: "q-play" }, "c1");
     await new Promise((r) => setTimeout(r, 20));
+    assert.equal(eq.openPages.length, pagesAfterDashboard);
     const hbCall = eq.discordCalls.find((c) => c.path === "/quests/q-play/heartbeat");
     assert.ok(hbCall);
     assert.equal(hbCall.body.stream_key, "call:0:100");
     assert.ok(eq.notifications.some((n) => n.title === "Quest Completed!"));
+
+    // /quest-ignore and /quest-stop must NOT pop the modal back open
+    await eq.runCommand("quest-ignore", "q-play", { quest_id: "q-play" }, "c1");
+    await eq.runCommand("quest-stop", "", undefined, "c1");
+    assert.equal(eq.openPages.length, pagesAfterDashboard);
+
+    // Inspecting a completed unclaimed quest must NOT offer a Claim Reward button (captcha-gated)
+    const inspectSection = lastPage.sections.find((s) => s.title === "Inspect / Manage Quest");
+    const videoBtn = inspectSection.buttons.find((b) => b.label === "Watch Trailer");
+    assert.ok(videoBtn);
+    videoBtn.onPress();
+    const detailPage = eq.openPages[eq.openPages.length - 1];
+    assert.equal(detailPage.title, "Watch Trailer");
+    const detailActions = detailPage.sections.find((s) => s.title === "Actions");
+    assert.ok(detailActions.buttons.every((b) => !/claim/i.test(b.label)));
+    const detailCode = detailPage.sections.find((s) => s.title === "Quest Details");
+    assert.ok(detailCode.text.includes("Discord's Quests tab"));
+    assert.ok(eq.discordCalls.every((c) => !c.path.includes("/claim-reward")));
 
     eq.unload();
 });

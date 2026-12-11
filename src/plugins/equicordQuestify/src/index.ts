@@ -7,7 +7,6 @@ import { Logger } from "@utils/Logger";
 import { sleep } from "@utils/misc";
 import definePlugin, { EquicordDevs, OptionType } from "@utils/types";
 import {
-    claimQuestReward,
     enrollInQuest,
     fetchAllQuests,
     fetchQuest,
@@ -147,6 +146,7 @@ let activeSort: QuestSortMode = "STATUS";
 let currentPageIndex = 0;
 let openQuestId: string | null = null;
 let activePageHandle: Phoenix.PageHandle | null = null;
+let modalGeneration = 0;
 
 let serverButton: Phoenix.ButtonRemover | null = null;
 let accountButton: Phoenix.ButtonRemover | null = null;
@@ -285,7 +285,7 @@ function mergeQuestList(nextQuests: RawQuest[]): void {
         void Notifications.showNotification({
             title,
             body,
-            onPress: () => void openQuestDashboard(false),
+            onClick: () => void openQuestDashboard(false),
         });
     }
 
@@ -296,7 +296,7 @@ function mergeQuestList(nextQuests: RawQuest[]): void {
         void Notifications.showNotification({
             title,
             body,
-            onPress: () => void openQuestDashboard(false),
+            onClick: () => void openQuestDashboard(false),
         });
     }
 
@@ -320,9 +320,6 @@ function mergeQuestList(nextQuests: RawQuest[]): void {
     }
 
     updateButtonLabels();
-    if (activePageHandle) {
-        renderCurrentModal();
-    }
 }
 
 function updateCachedUserStatus(questId: string, status: RawQuestUserStatus): void {
@@ -364,7 +361,6 @@ function startAutoComplete(quest: RawQuest, notifyUser = true): boolean {
     activeJobs.set(quest.id, job);
     syncResumeIds();
     updateButtonLabels();
-    if (activePageHandle) renderCurrentModal();
 
     if (notifyUser) {
         showToast(`Started completing: ${job.questName}`);
@@ -376,9 +372,6 @@ function startAutoComplete(quest: RawQuest, notifyUser = true): boolean {
         isVideoFaster: () => settings.store.completeVideoQuestsQuicker,
         onProgress: () => {
             updateButtonLabels();
-            if (activePageHandle && openQuestId === quest.id) {
-                renderCurrentModal();
-            }
         },
         onQuestUpdated: (qId, st) => {
             updateCachedUserStatus(qId, st);
@@ -387,8 +380,8 @@ function startAutoComplete(quest: RawQuest, notifyUser = true): boolean {
             if (settings.store.notifyOnQuestComplete) {
                 void Notifications.showNotification({
                     title: "Quest Completed!",
-                    body: `${getQuestName(completedQuest)} (${getQuestRewardLabel(completedQuest)}) is ready to claim.`,
-                    onPress: () => {
+                    body: `${getQuestName(completedQuest)} (${getQuestRewardLabel(completedQuest)}) is ready to claim in Discord's Quests tab.`,
+                    onClick: () => {
                         openQuestId = completedQuest.id;
                         renderCurrentModal();
                     },
@@ -399,7 +392,6 @@ function startAutoComplete(quest: RawQuest, notifyUser = true): boolean {
         activeJobs.delete(quest.id);
         syncResumeIds();
         updateButtonLabels();
-        if (activePageHandle) renderCurrentModal();
     });
 
     return true;
@@ -413,7 +405,6 @@ function stopAutoComplete(questId: string, notifyUser = true): boolean {
     syncResumeIds();
     updateButtonLabels();
     if (notifyUser) showToast(`Stopped: ${job.questName}`);
-    if (activePageHandle) renderCurrentModal();
     return true;
 }
 
@@ -426,7 +417,6 @@ function stopAllJobs(notifyUser = true): number {
     syncResumeIds();
     updateButtonLabels();
     if (notifyUser && count > 0) showToast(`Stopped ${count} quest job(s).`);
-    if (activePageHandle) renderCurrentModal();
     return count;
 }
 
@@ -442,7 +432,6 @@ function toggleIgnoreQuest(questId: string): boolean {
     }
     saveState();
     updateButtonLabels();
-    if (activePageHandle) renderCurrentModal();
     return nowIgnored;
 }
 
@@ -462,7 +451,6 @@ async function refreshQuestsFromApi(silent = false): Promise<RawQuest[]> {
         if (!silent) {
             showToast(`Could not load quests: ${msg}`);
         }
-        if (activePageHandle) renderCurrentModal();
         return cachedQuests;
     } finally {
         isInternalFetch = false;
@@ -473,12 +461,15 @@ async function openQuestDashboard(refreshFirst = true): Promise<void> {
     openQuestId = null;
     if (refreshFirst) {
         renderCurrentModal("Fetching live quests from Discord...");
+        const gen = modalGeneration;
         await refreshQuestsFromApi(true);
+        if (!pluginActive || !activePageHandle || modalGeneration !== gen) return;
     }
     renderCurrentModal();
 }
 
 function closeActivePage(): void {
+    modalGeneration++;
     activePageHandle?.close();
     activePageHandle = null;
 }
@@ -626,7 +617,12 @@ function buildDashboardPageSpec(loadingNotice?: string): { title: string; sectio
             {
                 label: "Refresh",
                 onPress: () => {
-                    void refreshQuestsFromApi(false).then(() => renderCurrentModal());
+                    const gen = modalGeneration;
+                    void refreshQuestsFromApi(false).then(() => {
+                        if (pluginActive && activePageHandle && modalGeneration === gen) {
+                            renderCurrentModal();
+                        }
+                    });
                 },
             },
             {
@@ -676,6 +672,7 @@ function buildDashboardPageSpec(loadingNotice?: string): { title: string; sectio
             danger: true,
             onPress: () => {
                 stopAllJobs(true);
+                renderCurrentModal();
             },
         });
     }
@@ -766,6 +763,9 @@ function buildDetailPageSpec(quest: RawQuest): { title: string; sections: Phoeni
     if (task?.kind === "manual") {
         detailLines.push("Note:       In-game/Activity achievement quests cannot be auto-completed in QuickJS.");
     }
+    if (quest.user_status?.completed_at && !quest.user_status?.claimed_at) {
+        detailLines.push("Note:       Completed! Claim this reward in Discord's Quests tab.");
+    }
     if (job) {
         detailLines.push(`Runner:     ${job.status.toUpperCase()} (${job.kind})`);
     }
@@ -775,11 +775,14 @@ function buildDetailPageSpec(quest: RawQuest): { title: string; sections: Phoeni
         actions.push({
             label: "Enroll Quest",
             onPress: () => {
+                const gen = modalGeneration;
                 void enrollInQuest(quest.id)
                     .then((st) => {
                         if (st) updateCachedUserStatus(quest.id, st);
                         showToast(`Enrolled in ${getQuestName(quest)}`);
-                        renderCurrentModal();
+                        if (pluginActive && activePageHandle && modalGeneration === gen) {
+                            renderCurrentModal();
+                        }
                     })
                     .catch((e) => {
                         showToast(`Enroll failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -794,6 +797,7 @@ function buildDetailPageSpec(quest: RawQuest): { title: string; sections: Phoeni
             danger: true,
             onPress: () => {
                 stopAutoComplete(quest.id, true);
+                renderCurrentModal();
             },
         });
     } else if (!quest.user_status?.completed_at && !quest.user_status?.claimed_at && task && (task.kind === "watch" || task.kind === "heartbeat")) {
@@ -801,23 +805,7 @@ function buildDetailPageSpec(quest: RawQuest): { title: string; sections: Phoeni
             label: task.kind === "watch" ? "Auto-Complete Video" : "Start Play Heartbeat",
             onPress: () => {
                 startAutoComplete(quest, true);
-            },
-        });
-    }
-
-    if (quest.user_status?.completed_at && !quest.user_status?.claimed_at) {
-        actions.push({
-            label: "Claim Reward",
-            onPress: () => {
-                void claimQuestReward(quest.id)
-                    .then((st) => {
-                        if (st) updateCachedUserStatus(quest.id, st);
-                        showToast(`Claimed reward for ${getQuestName(quest)}!`);
-                        renderCurrentModal();
-                    })
-                    .catch((e) => {
-                        showToast(`Claim failed (try Discord Quests tab): ${e instanceof Error ? e.message : String(e)}`);
-                    });
+                renderCurrentModal();
             },
         });
     }
@@ -826,11 +814,14 @@ function buildDetailPageSpec(quest: RawQuest): { title: string; sections: Phoeni
         {
             label: "Refresh Status",
             onPress: () => {
+                const gen = modalGeneration;
                 void fetchQuest(quest.id).then((fresh) => {
                     if (fresh) {
                         cachedQuests = cachedQuests.map((q) => (q.id === fresh.id ? fresh : q));
                     }
-                    renderCurrentModal();
+                    if (pluginActive && activePageHandle && modalGeneration === gen) {
+                        renderCurrentModal();
+                    }
                 });
             },
         },
@@ -840,6 +831,7 @@ function buildDetailPageSpec(quest: RawQuest): { title: string; sections: Phoeni
             onPress: () => {
                 const nowIgnored = toggleIgnoreQuest(quest.id);
                 showToast(nowIgnored ? "Quest ignored" : "Quest unignored");
+                renderCurrentModal();
             },
         },
         {

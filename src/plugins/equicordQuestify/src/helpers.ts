@@ -348,10 +348,3 @@ export function buildHeartbeatPayload(
     }
     return body;
 }
-
-export function buildClaimRewardPayload(): { platform: number; location: number } {
-    return {
-        platform: 0,
-        location: 11,
-    };
-}

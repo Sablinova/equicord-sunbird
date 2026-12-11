@@ -2,7 +2,6 @@ import { sleep } from "@utils/misc";
 import { Logger } from "@utils/Logger";
 import { RestAPI } from "@webpack/common";
 import {
-    buildClaimRewardPayload,
     buildEnrollPayload,
     buildHeartbeatPayload,
     buildVideoProgressPayload,
@@ -46,14 +45,6 @@ export async function enrollInQuest(questId: string): Promise<RawQuestUserStatus
     const res = await RestAPI.post({
         url: `/quests/${questId}/enroll`,
         body: buildEnrollPayload(),
-    });
-    return (res.body?.user_status ?? res.body ?? null) as RawQuestUserStatus | null;
-}
-
-export async function claimQuestReward(questId: string): Promise<RawQuestUserStatus | null> {
-    const res = await RestAPI.post({
-        url: `/quests/${questId}/claim-reward`,
-        body: buildClaimRewardPayload(),
     });
     return (res.body?.user_status ?? res.body ?? null) as RawQuestUserStatus | null;
 }
